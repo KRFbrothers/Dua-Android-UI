@@ -5,7 +5,10 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.network.LiveSocket
 import ai.duagenai.design.core.network.LiveSocketFactory
+import ai.duagenai.design.core.ui.FailureCategory
+import ai.duagenai.design.core.ui.FailureRecoveryAction
 import ai.duagenai.design.core.ui.RuntimePermissionState
+import ai.duagenai.design.core.ui.failureCauseFor
 import ai.duagenai.design.feature.voice.data.VoiceLiveMode
 import ai.duagenai.design.feature.voice.data.VoiceLiveSession
 import ai.duagenai.design.feature.voice.data.VoiceLiveSessionApi
@@ -577,6 +580,184 @@ class VoiceLiveStartButtonTest {
         } finally {
             Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, previous)
         }
+    }
+
+    @Test
+    fun `audio-only goAway and audio session limit never show 2-minute camera limit copy`() {
+        var reconnectClicks = 0
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                VoiceLiveScreen(
+                    onBack = {},
+                    uiState =
+                        VoiceLiveUiState(
+                            phase = VoiceLivePhase.Ended,
+                            mode = VoiceLiveMode.Audio,
+                            limitReached = true,
+                            endReason = VoiceLiveEndReason.ServerReconnect,
+                            failureCause =
+                                failureCauseFor(FailureCategory.Server, retryable = true)
+                                    .copy(recoveryAction = FailureRecoveryAction.Reconnect),
+                        ),
+                    audioPermission = grantedMic(),
+                    onReconnect = { reconnectClicks++ },
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Camera calls stop at 2 minutes. Tap to continue.").assertDoesNotExist()
+        compose
+            .onNodeWithText("The voice server refreshed your connection. Tap Reconnect to continue.")
+            .assertIsDisplayed()
+        compose.onNodeWithTag("voice_live_failure_glyph").assertIsDisplayed()
+        compose.onNodeWithTag("voice_live_reconnect_button").performClick()
+        compose.waitForIdle()
+        assertEquals(1, reconnectClicks)
+    }
+
+    @Test
+    fun `audio session limit shows audio-specific limit copy and never camera limit copy`() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                VoiceLiveScreen(
+                    onBack = {},
+                    uiState =
+                        VoiceLiveUiState(
+                            phase = VoiceLivePhase.Ended,
+                            mode = VoiceLiveMode.Audio,
+                            limitReached = true,
+                            endReason = VoiceLiveEndReason.AudioSessionLimit,
+                            failureCause =
+                                failureCauseFor(FailureCategory.SessionLimit, retryable = true)
+                                    .copy(recoveryAction = FailureRecoveryAction.Reconnect),
+                        ),
+                    audioPermission = grantedMic(),
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Camera calls stop at 2 minutes. Tap to continue.").assertDoesNotExist()
+        compose
+            .onNodeWithText("This audio session reached its time limit. Tap Reconnect to start a new call.")
+            .assertIsDisplayed()
+        compose.onNodeWithTag("voice_live_failure_glyph").assertIsDisplayed()
+        compose.onNodeWithTag("voice_live_reconnect_button").assertIsDisplayed()
+    }
+
+    @Test
+    fun `vision camera limit shows 2-minute camera limit copy and reconnect button`() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                VoiceLiveScreen(
+                    onBack = {},
+                    uiState =
+                        VoiceLiveUiState(
+                            phase = VoiceLivePhase.Ended,
+                            mode = VoiceLiveMode.Vision,
+                            limitReached = true,
+                            endReason = VoiceLiveEndReason.CameraTimeLimit,
+                            failureCause =
+                                failureCauseFor(FailureCategory.SessionLimit, retryable = true)
+                                    .copy(recoveryAction = FailureRecoveryAction.Reconnect),
+                        ),
+                    audioPermission = grantedMic(),
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Camera calls stop at 2 minutes. Tap to continue.").assertIsDisplayed()
+        compose.onNodeWithTag("voice_live_failure_glyph").assertIsDisplayed()
+        compose.onNodeWithTag("voice_live_reconnect_button").assertIsDisplayed()
+    }
+
+    @Test
+    fun `auth failure shows Sign in button instead of Reconnect and invokes onSignIn`() {
+        var signInClicks = 0
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                VoiceLiveScreen(
+                    onBack = {},
+                    signedIn = true,
+                    uiState =
+                        VoiceLiveUiState(
+                            phase = VoiceLivePhase.Failed,
+                            failureCause = failureCauseFor(FailureCategory.Auth, retryable = false),
+                        ),
+                    audioPermission = grantedMic(),
+                    onSignIn = { signInClicks++ },
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Your session expired. Sign in to continue using Live Voice.").assertIsDisplayed()
+        compose.onNodeWithTag("voice_live_failure_glyph").assertIsDisplayed()
+        compose.onNodeWithTag("voice_live_reconnect_button").assertDoesNotExist()
+        compose.onNodeWithTag("voice_live_sign_in_button").performClick()
+        compose.waitForIdle()
+        assertEquals(1, signInClicks)
+    }
+
+    @Test
+    fun `daily audio limit notice hides Reconnect and never shows camera limit copy`() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                VoiceLiveScreen(
+                    onBack = {},
+                    uiState =
+                        VoiceLiveUiState(
+                            phase = VoiceLivePhase.Failed,
+                            mode = VoiceLiveMode.Audio,
+                            errorMessage = "Daily live voice limit reached (30 min).",
+                            failureCause =
+                                failureCauseFor(
+                                    FailureCategory.SessionLimit,
+                                    detail = "Daily live voice limit reached (30 min).",
+                                    retryable = false,
+                                ),
+                        ),
+                    audioPermission = grantedMic(),
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Camera calls stop at 2 minutes. Tap to continue.").assertDoesNotExist()
+        compose.onNodeWithText("Daily live voice limit reached (30 min).").assertIsDisplayed()
+        compose.onNodeWithTag("voice_live_failure_glyph").assertIsDisplayed()
+        compose.onNodeWithTag("voice_live_reconnect_button").assertDoesNotExist()
+    }
+
+    @Test
+    fun `audio focus failure shows focus copy, failure glyph, and Reconnect button`() {
+        var reconnectClicks = 0
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                VoiceLiveScreen(
+                    onBack = {},
+                    uiState =
+                        VoiceLiveUiState(
+                            phase = VoiceLivePhase.Failed,
+                            failureCause = failureCauseFor(FailureCategory.AudioFocus, retryable = true),
+                        ),
+                    audioPermission = grantedMic(),
+                    onReconnect = { reconnectClicks++ },
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        compose
+            .onNodeWithText(
+                "Another app or call is using your microphone. Pause other audio and tap Reconnect.",
+            ).assertIsDisplayed()
+        compose.onNodeWithTag("voice_live_failure_glyph").assertIsDisplayed()
+        compose.onNodeWithTag("voice_live_reconnect_button").performClick()
+        compose.waitForIdle()
+        assertEquals(1, reconnectClicks)
     }
 }
 

@@ -4,6 +4,12 @@ import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.network.LiveSocket
 import ai.duagenai.design.core.network.LiveSocketFactory
 import ai.duagenai.design.core.network.LiveSocketListener
+import ai.duagenai.design.core.ui.FailureCategory
+import ai.duagenai.design.core.ui.FailureCause
+import ai.duagenai.design.core.ui.FailureRecoveryAction
+import ai.duagenai.design.core.ui.classifyFailure
+import ai.duagenai.design.core.ui.classifyFailureMessage
+import ai.duagenai.design.core.ui.failureCauseFor
 import ai.duagenai.design.feature.voice.data.GeminiLiveEvent
 import ai.duagenai.design.feature.voice.data.GeminiLiveProtocol
 import ai.duagenai.design.feature.voice.data.LiveInteractionsProtocol
@@ -40,6 +46,13 @@ enum class VoiceLiveCameraFacing { Back, Front }
 /** Who spoke a live caption turn. */
 enum class VoiceTranscriptSpeaker { User, Assistant }
 
+/** Why a Live Voice call stopped when a session guard or server reconnect ended it. */
+enum class VoiceLiveEndReason {
+    CameraTimeLimit,
+    AudioSessionLimit,
+    ServerReconnect,
+}
+
 /** One ordered spoken turn assembled from streaming Gemini Live transcription deltas. */
 data class VoiceTranscriptTurn(
     val id: Long,
@@ -74,6 +87,8 @@ data class VoiceLiveUiState(
     val activeSessionMode: VoiceLiveSessionMode = VoiceLiveSessionMode.Standard,
     val duplexFallbackNotice: Boolean = false,
     val errorMessage: String? = null,
+    val failureCause: FailureCause? = null,
+    val endReason: VoiceLiveEndReason? = null,
 )
 
 /** Foreground service commands emitted synchronously by [VoiceLiveViewModel]. */
@@ -309,6 +324,8 @@ class VoiceLiveViewModel(
                 audioFocusState = VoiceAudioFocusState.Idle,
                 duplexFallbackNotice = isFallback,
                 errorMessage = null,
+                failureCause = null,
+                endReason = null,
             )
         }
         connection.startJob =
@@ -322,14 +339,14 @@ class VoiceLiveViewModel(
                         if (shouldFallbackToStandard(connection)) {
                             fallbackToStandard(connection)
                         } else {
-                            fail(connection, e.userMessage)
+                            fail(connection, e.userMessage, classifyApiError(e))
                         }
                         return@launch
-                    } catch (_: Exception) {
+                    } catch (e: Exception) {
                         if (shouldFallbackToStandard(connection)) {
                             fallbackToStandard(connection)
                         } else {
-                            fail(connection, null)
+                            fail(connection, null, classifyFailure(e).copy(detail = null))
                         }
                         return@launch
                     }
@@ -344,11 +361,11 @@ class VoiceLiveViewModel(
                         sockets.connect(session.connectUrl(), listenerFor(connection))
                     } catch (e: CancellationException) {
                         throw e
-                    } catch (_: Exception) {
+                    } catch (e: Exception) {
                         if (shouldFallbackToStandard(connection)) {
                             fallbackToStandard(connection)
                         } else {
-                            fail(connection, null)
+                            fail(connection, null, classifyFailure(e).copy(detail = null))
                         }
                         return@launch
                     }
@@ -475,6 +492,13 @@ class VoiceLiveViewModel(
                     connection = connection,
                     after = if (connection.setupDone) VoicePhaseAfter.Ended else VoicePhaseAfter.Failed,
                     sendComplete = false,
+                    failureCause =
+                        if (connection.setupDone) {
+                            null
+                        } else {
+                            failureCauseFor(FailureCategory.Server, retryable = true)
+                                .copy(recoveryAction = FailureRecoveryAction.Reconnect)
+                        },
                 )
             }
 
@@ -483,8 +507,8 @@ class VoiceLiveViewModel(
                     fallbackToStandard(connection)
                     return
                 }
-                // The error is not shown: the screen's own sentence is used instead.
-                fail(connection, null)
+                // The raw error text is never shown so it cannot carry the token.
+                fail(connection, null, classifyFailure(error).copy(detail = null))
             }
         }
 
@@ -505,7 +529,7 @@ class VoiceLiveViewModel(
                         },
                     )
                 if (!acquired) {
-                    fail(connection, null)
+                    fail(connection, null, failureCauseFor(FailureCategory.AudioFocus, retryable = true))
                     return
                 }
                 connection.setupDone = true
@@ -562,7 +586,15 @@ class VoiceLiveViewModel(
 
             GeminiLiveEvent.GoAway -> {
                 pendingResumptionHandle = connection.latestResumptionHandle
-                teardown(connection, VoicePhaseAfter.LimitReached, keepResumptionHandle = true)
+                teardown(
+                    connection = connection,
+                    after = VoicePhaseAfter.LimitReached,
+                    keepResumptionHandle = true,
+                    failureCause =
+                        failureCauseFor(FailureCategory.Server, retryable = true)
+                            .copy(recoveryAction = FailureRecoveryAction.Reconnect),
+                    endReason = VoiceLiveEndReason.ServerReconnect,
+                )
             }
 
             is GeminiLiveEvent.FunctionCall -> {
@@ -579,6 +611,10 @@ class VoiceLiveViewModel(
                     after = VoicePhaseAfter.LimitReached,
                     sendComplete = false,
                     sendDisconnect = true,
+                    failureCause =
+                        failureCauseFor(FailureCategory.Server, retryable = true)
+                            .copy(recoveryAction = FailureRecoveryAction.Reconnect),
+                    endReason = VoiceLiveEndReason.ServerReconnect,
                 )
             }
 
@@ -590,7 +626,7 @@ class VoiceLiveViewModel(
                 if (!connection.setupDone && shouldFallbackToStandard(connection)) {
                     fallbackToStandard(connection)
                 } else {
-                    fail(connection, null)
+                    fail(connection, null, classifyProtocolError(event.code))
                 }
             }
         }
@@ -624,11 +660,15 @@ class VoiceLiveViewModel(
             }
 
             VoiceAudioFocusState.Lost -> {
-                teardown(connection, VoicePhaseAfter.Ended)
+                teardown(
+                    connection = connection,
+                    after = VoicePhaseAfter.Ended,
+                    failureCause = failureCauseFor(FailureCategory.AudioFocus, retryable = true),
+                )
             }
 
             VoiceAudioFocusState.Failed -> {
-                fail(connection, null)
+                fail(connection, null, failureCauseFor(FailureCategory.AudioFocus, retryable = true))
             }
 
             VoiceAudioFocusState.Idle -> {
@@ -737,7 +777,20 @@ class VoiceLiveViewModel(
                     if (showCountdown) _uiState.update { it.copy(visionSecondsLeft = limit - elapsed) }
                     delay(1_000L)
                 }
-                teardown(connection, VoicePhaseAfter.LimitReached)
+                val reason =
+                    if (connection.mode == VoiceLiveMode.Vision) {
+                        VoiceLiveEndReason.CameraTimeLimit
+                    } else {
+                        VoiceLiveEndReason.AudioSessionLimit
+                    }
+                teardown(
+                    connection = connection,
+                    after = VoicePhaseAfter.LimitReached,
+                    failureCause =
+                        failureCauseFor(FailureCategory.SessionLimit, retryable = true)
+                            .copy(recoveryAction = FailureRecoveryAction.Reconnect),
+                    endReason = reason,
+                )
             }
     }
 
@@ -756,11 +809,34 @@ class VoiceLiveViewModel(
         )
     }
 
+    private fun classifyApiError(error: ApiError): FailureCause {
+        val base = classifyFailure(error)
+        if (error.status == 429 &&
+            base.category != FailureCategory.SessionLimit &&
+            classifyFailureMessage(error.userMessage, retryable = error.retryable).category ==
+            FailureCategory.SessionLimit
+        ) {
+            val safeDetail = error.userMessage.trim().takeIf { it.isNotEmpty() }
+            return failureCauseFor(FailureCategory.SessionLimit, detail = safeDetail, retryable = false)
+        }
+        return base
+    }
+
+    private fun classifyProtocolError(code: String?): FailureCause {
+        val classified = classifyFailureMessage(code, retryable = true).copy(detail = null)
+        return if (classified.category == FailureCategory.Unknown) {
+            failureCauseFor(FailureCategory.Server, retryable = true)
+        } else {
+            classified
+        }
+    }
+
     private fun fail(
         connection: Connection,
         message: String?,
+        cause: FailureCause,
     ) {
-        if (teardown(connection, VoicePhaseAfter.Failed) && current === connection) {
+        if (teardown(connection, VoicePhaseAfter.Failed, failureCause = cause) && current === connection) {
             _uiState.update { it.copy(errorMessage = message) }
         }
     }
@@ -775,6 +851,8 @@ class VoiceLiveViewModel(
         keepResumptionHandle: Boolean = false,
         sendComplete: Boolean = true,
         sendDisconnect: Boolean = false,
+        failureCause: FailureCause? = null,
+        endReason: VoiceLiveEndReason? = null,
     ): Boolean {
         if (!connection.ended.compareAndSet(false, true)) return false
         connection.guardJob?.cancel()
@@ -838,6 +916,9 @@ class VoiceLiveViewModel(
                     limitReached = after == VoicePhaseAfter.LimitReached,
                     audioFocusState = VoiceAudioFocusState.Idle,
                     transcript = finalTranscript,
+                    errorMessage = if (after == VoicePhaseAfter.Idle) null else it.errorMessage,
+                    failureCause = if (after == VoicePhaseAfter.Idle) null else failureCause,
+                    endReason = if (after == VoicePhaseAfter.Idle) null else endReason,
                 )
             }
         }

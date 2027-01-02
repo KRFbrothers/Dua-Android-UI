@@ -20,10 +20,15 @@ import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaSwitchRow
 import ai.duagenai.design.core.ui.DuaTextButton
+import ai.duagenai.design.core.ui.FailureCategory
+import ai.duagenai.design.core.ui.FailureCause
 import ai.duagenai.design.core.ui.RequestAudioPermissionOnOpen
+import ai.duagenai.design.core.ui.failureCauseFor
+import ai.duagenai.design.core.ui.failureGlyph
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.rememberAudioPermission
 import ai.duagenai.design.core.ui.rememberDuaHaptics
+import ai.duagenai.design.feature.voice.data.VoiceLiveMode
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -308,7 +313,36 @@ fun VoiceLiveScreen(
                     Spacer(Modifier.height(8.dp))
 
                     // Status indication
-                    val callProblem = uiState.phase == VoiceLivePhase.Failed || uiState.limitReached
+                    val isCameraLimit =
+                        uiState.endReason == VoiceLiveEndReason.CameraTimeLimit ||
+                            (uiState.endReason == null && uiState.limitReached && uiState.mode == VoiceLiveMode.Vision)
+                    val isAudioLimit =
+                        uiState.endReason == VoiceLiveEndReason.AudioSessionLimit ||
+                            (uiState.endReason == null && uiState.limitReached && uiState.mode == VoiceLiveMode.Audio)
+                    val isServerReconnect = uiState.endReason == VoiceLiveEndReason.ServerReconnect
+                    val resolvedCause: FailureCause? =
+                        uiState.failureCause
+                            ?: when {
+                                isCameraLimit || isAudioLimit -> {
+                                    failureCauseFor(FailureCategory.SessionLimit, retryable = true)
+                                }
+
+                                isServerReconnect -> {
+                                    failureCauseFor(FailureCategory.Server, retryable = true)
+                                }
+
+                                uiState.phase == VoiceLivePhase.Failed -> {
+                                    failureCauseFor(FailureCategory.Server, retryable = true)
+                                }
+
+                                else -> {
+                                    null
+                                }
+                            }
+                    val callProblem =
+                        uiState.phase == VoiceLivePhase.Failed ||
+                            uiState.limitReached ||
+                            resolvedCause != null
                     val statusText =
                         when {
                             !micPermission.granted -> {
@@ -319,12 +353,20 @@ fun VoiceLiveScreen(
                                 stringResource(R.string.voice_live_sign_in)
                             }
 
-                            uiState.limitReached -> {
+                            isCameraLimit -> {
                                 stringResource(R.string.voice_live_limit_reached)
                             }
 
-                            uiState.phase == VoiceLivePhase.Failed -> {
-                                uiState.errorMessage ?: stringResource(R.string.voice_live_error)
+                            isAudioLimit -> {
+                                stringResource(R.string.voice_live_audio_limit_reached)
+                            }
+
+                            isServerReconnect -> {
+                                stringResource(R.string.voice_live_server_reconnect)
+                            }
+
+                            resolvedCause != null -> {
+                                voiceFailureStatusText(uiState.errorMessage, resolvedCause)
                             }
 
                             uiState.phase == VoiceLivePhase.Connecting -> {
@@ -351,22 +393,53 @@ fun VoiceLiveScreen(
                                 stringResource(R.string.voice_live_listening)
                             }
                         }
-                    DuaStatusMessage(
-                        text = statusText,
-                        style =
-                            MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = TeamilySansFontFamily,
-                            ),
-                        color =
-                            if (!micActive || callProblem) {
-                                MaterialTheme.colorScheme.error
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                        textAlign = TextAlign.Center,
-                        liveRegionMode = LiveRegionMode.Polite,
-                        modifier = Modifier.testTag("voice_live_status"),
-                    )
+                    val displayCause = if (micPermission.granted && signedIn) resolvedCause else null
+                    val statusColor =
+                        if (!micActive || callProblem) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                    if (displayCause != null) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = failureGlyph(displayCause.category),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(18.dp).testTag("voice_live_failure_glyph"),
+                            )
+                            DuaStatusMessage(
+                                text = statusText,
+                                style =
+                                    MaterialTheme.typography.bodyMedium.copy(
+                                        fontFamily = TeamilySansFontFamily,
+                                    ),
+                                color = statusColor,
+                                textAlign = TextAlign.Center,
+                                liveRegionMode = LiveRegionMode.Polite,
+                                modifier =
+                                    Modifier
+                                        .weight(1f, fill = false)
+                                        .testTag("voice_live_status"),
+                            )
+                        }
+                    } else {
+                        DuaStatusMessage(
+                            text = statusText,
+                            style =
+                                MaterialTheme.typography.bodyMedium.copy(
+                                    fontFamily = TeamilySansFontFamily,
+                                ),
+                            color = statusColor,
+                            textAlign = TextAlign.Center,
+                            liveRegionMode = LiveRegionMode.Polite,
+                            modifier = Modifier.testTag("voice_live_status"),
+                        )
+                    }
 
                     if (uiState.duplexFallbackNotice) {
                         Spacer(Modifier.height(8.dp))
@@ -401,7 +474,14 @@ fun VoiceLiveScreen(
                         }
                     }
 
-                    if (!signedIn) {
+                    val authFailure = signedIn && resolvedCause?.category == FailureCategory.Auth
+                    val dailyLimitExhausted =
+                        resolvedCause != null &&
+                            resolvedCause.category == FailureCategory.SessionLimit &&
+                            !resolvedCause.retryable &&
+                            !isCameraLimit &&
+                            !isAudioLimit
+                    if (!signedIn || authFailure) {
                         Spacer(Modifier.height(16.dp))
                         DuaButton(
                             onClick = onSignIn,
@@ -414,13 +494,17 @@ fun VoiceLiveScreen(
                         }
                     }
 
-                    // 1-tap reconnect after the time guard, a goAway, a drop or a failure.
+                    // 1-tap reconnect after a guard, goAway, drop, focus loss, or retryable failure.
                     val canReconnect =
-                        micPermission.granted && signedIn && (
-                            uiState.limitReached ||
-                                uiState.phase == VoiceLivePhase.Failed ||
-                                uiState.phase == VoiceLivePhase.Ended
-                        )
+                        micPermission.granted &&
+                            signedIn &&
+                            !authFailure &&
+                            !dailyLimitExhausted &&
+                            (
+                                uiState.limitReached ||
+                                    uiState.phase == VoiceLivePhase.Failed ||
+                                    uiState.phase == VoiceLivePhase.Ended
+                            )
                     if (canReconnect) {
                         Spacer(Modifier.height(16.dp))
                         DuaButton(
@@ -665,6 +749,23 @@ fun VoiceLiveScreen(
 
 /** Below this height the voice orb is drawn at half size. */
 private val CompactVoiceHeight = 420.dp
+
+@Composable
+private fun voiceFailureStatusText(
+    errorMessage: String?,
+    cause: FailureCause,
+): String {
+    errorMessage?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
+    return when (cause.category) {
+        FailureCategory.Offline -> stringResource(R.string.voice_live_error_offline)
+        FailureCategory.Timeout -> stringResource(R.string.voice_live_error_timeout)
+        FailureCategory.Auth -> stringResource(R.string.voice_live_error_auth)
+        FailureCategory.Server -> stringResource(R.string.voice_live_error)
+        FailureCategory.AudioFocus -> stringResource(R.string.failure_cause_audio_focus)
+        FailureCategory.SessionLimit -> stringResource(R.string.voice_live_daily_limit_reached)
+        FailureCategory.Unknown -> stringResource(R.string.voice_live_error)
+    }
+}
 
 /** Base heights for the five equalizer bars inside the voice orb. */
 private val VoiceOrbBarHeights = listOf(16.dp, 28.dp, 32.dp, 24.dp, 16.dp)
