@@ -2386,10 +2386,11 @@ claim("1", "a channel's Channel info lists its own tasks", () => {
   const ok = section.includes("internal fun ChannelTasksSection(") && section.includes("it.conversationId.equals(channelId")
     && read(base + "nav/DuaGenAINavHost.kt").includes("channelTasks = { channel, onOpenTask -> ChannelTasks(")
     && read(base + "feature/chat/ui/ChatRoute.kt").includes("channelId = welcomeChannel?.id")
+    && read(base + "feature/chat/navigation/ChatEntries.kt").includes("channelInfoOpen && navigator.currentKey != DuaNavKey.Tasks")
     && readRules().includes("Above them a channel lists its own tasks (`ChannelTasksSection`");
   return {
     ok,
-    expected: "ChannelTasksSection keeps the channel's tasks, the nav host passes it, and a chat plan carries the channel's id",
+    expected: "ChannelTasksSection keeps the channel's tasks, the nav host passes it, a chat plan carries the channel's id, and Back from a task returns to Channel info",
     actual: ok ? "holds" : "a channel's own tasks drifted from docs/SCREENS.md",
   };
 });
