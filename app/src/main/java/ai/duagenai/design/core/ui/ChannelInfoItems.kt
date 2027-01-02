@@ -5,6 +5,7 @@ import ai.duagenai.design.core.common.artifactTime
 import ai.duagenai.design.core.common.cronSummaryText
 import ai.duagenai.design.core.data.ChannelRule
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyMonoStyle
 import ai.duagenai.design.core.designsystem.TeamilyShapes
@@ -31,16 +32,22 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -310,4 +317,124 @@ internal fun RuleRow(
             }
         }
     }
+}
+
+enum class ChannelDeleteStep { Ask, Deleting, Failed }
+
+/** "Delete channel" at the foot of Channel info. [step] is null while its dialog is closed. */
+data class ChannelDelete(
+    val step: ChannelDeleteStep?,
+    /** The channel's schedules that go on without it, or null while they are not known. */
+    val runningSchedules: Int?,
+    val onAsk: () -> Unit,
+    val onCancel: () -> Unit,
+    val onConfirm: () -> Unit,
+)
+
+@Composable
+internal fun DeleteChannelButton(onClick: () -> Unit) {
+    val danger = MaterialTheme.colorScheme.error
+    OutlinedButton(
+        onClick = onClick,
+        shape = CircleShape,
+        border = BorderStroke(1.dp, teamilyPalette().borderStrong),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = LocalDuaGenAISizes.current.touchTarget)
+                .testTag("channel_delete"),
+    ) {
+        Icon(DuaIcons.Trash2, contentDescription = null, tint = danger, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(LocalDuaGenAISpacing.current.sm))
+        Text(
+            text = stringResource(R.string.channel_delete),
+            style = MaterialTheme.typography.labelLarge,
+            color = danger,
+        )
+    }
+}
+
+/** Says what goes, what stays and what keeps running. It stays open while deleting and after a failure. */
+@Composable
+internal fun DeleteChannelDialog(
+    channelTitle: String,
+    delete: ChannelDelete,
+) {
+    val step = delete.step ?: return
+    val deleting = step == ChannelDeleteStep.Deleting
+    val scheme = MaterialTheme.colorScheme
+    DuaAlertDialog(
+        onDismissRequest = { if (!deleting) delete.onCancel() },
+        title = { Text(stringResource(R.string.channel_delete_title, channelTitle)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(LocalDuaGenAISpacing.current.smd)) {
+                Text(stringResource(R.string.channel_delete_body))
+                if (delete.runningSchedules != 0) {
+                    // Not known yet: say it for the general case, never that there are none.
+                    val count = delete.runningSchedules
+                    val keepRunning =
+                        if (count == null) {
+                            stringResource(R.string.channel_delete_schedules_unknown)
+                        } else {
+                            pluralStringResource(R.plurals.channel_delete_schedules, count, count)
+                        }
+                    val howToStop = pluralStringResource(R.plurals.channel_delete_schedules_stop, count ?: 2)
+                    Text(
+                        text =
+                            buildAnnotatedString {
+                                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(keepRunning) }
+                                append(" ")
+                                append(howToStop)
+                            },
+                        color = scheme.onSurface,
+                        modifier = Modifier.testTag("channel_delete_schedules"),
+                    )
+                }
+                if (step == ChannelDeleteStep.Failed) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(LocalDuaGenAISpacing.current.sm)) {
+                        Icon(
+                            DuaIcons.AlertCircle,
+                            contentDescription = null,
+                            tint = scheme.error,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        DuaStatusMessage(
+                            text = stringResource(R.string.channel_delete_failed),
+                            color = scheme.error,
+                            liveRegionMode = LiveRegionMode.Assertive,
+                            modifier = Modifier.testTag("channel_delete_failed"),
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            DuaButton(
+                variant = DuaButtonVariant.Destructive,
+                enabled = !deleting,
+                onClick = delete.onConfirm,
+                modifier = Modifier.testTag("channel_delete_confirm"),
+            ) {
+                Text(
+                    stringResource(
+                        when (step) {
+                            ChannelDeleteStep.Ask -> R.string.action_delete
+                            ChannelDeleteStep.Deleting -> R.string.channel_delete_working
+                            ChannelDeleteStep.Failed -> R.string.channel_delete_try_again
+                        },
+                    ),
+                )
+            }
+        },
+        dismissButton = {
+            DuaButton(
+                variant = DuaButtonVariant.Outline,
+                enabled = !deleting,
+                onClick = delete.onCancel,
+                modifier = Modifier.testTag("channel_delete_cancel"),
+            ) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
 }

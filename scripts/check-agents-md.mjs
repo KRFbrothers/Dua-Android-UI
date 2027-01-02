@@ -2386,11 +2386,26 @@ claim("1", "a channel's Channel info lists its own tasks", () => {
   const ok = section.includes("internal fun ChannelTasksSection(") && section.includes("it.conversationId.equals(channelId")
     && read(base + "nav/DuaGenAINavHost.kt").includes("channelTasks = { channel, onOpenTask -> ChannelTasks(")
     && read(base + "feature/chat/ui/ChatRoute.kt").includes("channelId = welcomeChannel?.id")
+    && read(base + "feature/chat/navigation/ChatEntries.kt").includes("channelInfoOpen && navigator.currentKey != DuaNavKey.Tasks")
     && readRules().includes("Above them a channel lists its own tasks (`ChannelTasksSection`");
   return {
     ok,
-    expected: "ChannelTasksSection keeps the channel's tasks, the nav host passes it, and a chat plan carries the channel's id",
+    expected: "ChannelTasksSection keeps the channel's tasks, the nav host passes it, a chat plan carries the channel's id, and Back from a task returns to Channel info",
     actual: ok ? "holds" : "a channel's own tasks drifted from docs/SCREENS.md",
+  };
+});
+
+claim("1", "a channel is deleted from its Channel info, after a question", () => {
+  const base = "app/src/main/java/ai/duagenai/design/";
+  const items = read(base + "core/ui/ChannelInfoItems.kt");
+  const ok = items.includes("internal fun DeleteChannelButton(") && items.includes("internal fun DeleteChannelDialog(")
+    && read(base + "core/data/ChatChannelsRepository.kt").includes("if (e.status != 404) throw e")
+    && read(base + "feature/chat/navigation/ChatEntries.kt").includes("(signedInOverride ?: signedIn) && !channel.everything")
+    && readRules().includes("\"Delete channel\" asks first (`DeleteChannelDialog`");
+  return {
+    ok,
+    expected: "DeleteChannelButton asks with DeleteChannelDialog, a 404 counts as deleted, and Everything has no button",
+    actual: ok ? "holds" : "deleting a channel drifted from docs/SCREENS.md",
   };
 });
 

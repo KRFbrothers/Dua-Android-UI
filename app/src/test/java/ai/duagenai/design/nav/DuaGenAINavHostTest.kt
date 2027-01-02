@@ -3547,6 +3547,93 @@ class DuaGenAINavHostTest {
         assertEquals(listOf("r2"), left?.map { it.id })
     }
 
+    /** Tasks opened from Channel info goes back to Channel info, with its rules, not to the chat under it. */
+    @Test
+    fun backFromTasksReturnsToTheChannelInfoThatOpenedIt() {
+        val email =
+            ai.duagenai.design.core.data.ChatChannel(
+                id = "11111111-2222-4333-8444-555555555555",
+                title = "Email checker",
+                icon = "mail",
+            )
+        launch(
+            chatChannelsRepositoryOverride =
+                ai.duagenai.design.core.data.ChatChannelsRepository(
+                    ai.duagenai.design.core.data.InMemoryChatChannelsDataSource(
+                        seed = listOf(email),
+                        rules =
+                            mapOf(
+                                email.id to
+                                    listOf(
+                                        ai.duagenai.design.core.data
+                                            .ChannelRule("r1", "Only important mails"),
+                                    ),
+                            ),
+                    ),
+                ),
+        )
+        openDrawer()
+        compose.onNodeWithTag("drawer_channel_${email.id}").performClick()
+        compose.waitForIdle()
+        compose
+            .onNode(
+                SemanticsMatcher("opens Email checker") {
+                    it.config.getOrNull(SemanticsActions.OnClick)?.label == "Open Email checker profile"
+                },
+            ).performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("channel_hub_all_tasks").performClick()
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.Tasks, currentKey())
+        compose.onNodeWithTag("channel_info_title").assertDoesNotExist()
+
+        compose.runOnUiThread { backStack.removeLastOrNull() }
+        compose.waitForIdle()
+        assertEquals("dua-${email.id}", (currentKey() as DuaNavKey.Chat).chatId)
+        compose.onNodeWithTag("channel_info_title").assertTextEquals("Email checker")
+        compose.onNodeWithTag("channel_rule_r1").assertExists()
+    }
+
+    /** Delete channel asks first, then removes the channel and goes to the main chat. */
+    @Test
+    fun deletingAChannelRemovesItAndOpensTheMainChat() {
+        val everything =
+            ai.duagenai.design.core.data
+                .ChatChannel(id = "e", title = "Everything", everything = true)
+        val email =
+            ai.duagenai.design.core.data.ChatChannel(
+                id = "11111111-2222-4333-8444-555555555555",
+                title = "Email checker",
+                icon = "mail",
+            )
+        val repository =
+            ai.duagenai.design.core.data.ChatChannelsRepository(
+                ai.duagenai.design.core.data
+                    .InMemoryChatChannelsDataSource(listOf(everything, email)),
+            )
+        launch(chatChannelsRepositoryOverride = repository)
+        openDrawer()
+        compose.onNodeWithTag("drawer_channel_${email.id}").performClick()
+        compose.waitForIdle()
+        compose
+            .onNode(
+                SemanticsMatcher("opens Email checker") {
+                    it.config.getOrNull(SemanticsActions.OnClick)?.label == "Open Email checker profile"
+                },
+            ).performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("channel_delete").performClick()
+        compose.waitForIdle()
+        assertEquals("nothing goes before the owner confirms", listOf(everything, email), repository.channels.value)
+        compose.onNodeWithTag("channel_delete_confirm").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(everything), repository.channels.value)
+        assertEquals(DuaNavKey.Home, currentKey())
+        compose.onNodeWithTag("channel_info_title").assertDoesNotExist()
+    }
+
     /** New channel in the Sidebar creates the channel and opens its chat. */
     @Test
     fun theNewChannelDialogCreatesAndOpensTheChannel() {

@@ -26,6 +26,8 @@ import ai.duagenai.design.core.model.HomeTab
 import ai.duagenai.design.core.model.NextActionDue
 import ai.duagenai.design.core.model.ReadingMode
 import ai.duagenai.design.core.model.nextActionsFromMemoryBody
+import ai.duagenai.design.core.ui.ChannelDelete
+import ai.duagenai.design.core.ui.ChannelDeleteStep
 import ai.duagenai.design.core.ui.ChannelInfoSheet
 import ai.duagenai.design.core.ui.ChannelRulesState
 import ai.duagenai.design.core.ui.LocalOpenChannel
@@ -127,9 +129,12 @@ internal fun ChatThread(
     val channel = chatChannels.firstOrNull { "dua-${it.id}" == chatId }
     // A channel chat is always titled with the channel's name (a notification tap only knows its id).
     val shownTitle = channel?.title ?: keyTitle
-    var channelInfoOpen by remember(chatId) { mutableStateOf(false) }
+    var channelInfoOpen by rememberSaveable(chatId) { mutableStateOf(false) }
+    // A channel's page stays open under the task it opened, so Back from the task returns to it.
+    val channelInfoShown = channel != null && channelInfoOpen && navigator.currentKey != DuaNavKey.Tasks
     var channelRules by remember(chatId) { mutableStateOf<ChannelRulesState>(ChannelRulesState.Loading) }
     var ruleDeleteFailed by remember(chatId) { mutableStateOf(false) }
+    var channelDeleteStep by remember(chatId) { mutableStateOf<ChannelDeleteStep?>(null) }
 
     fun loadChannelRules(id: String) {
         channelRules = ChannelRulesState.Loading
@@ -218,7 +223,6 @@ internal fun ChatThread(
                         {
                             ruleDeleteFailed = false
                             channelInfoOpen = true
-                            loadChannelRules(channel.id)
                         }
                     }
 
@@ -278,19 +282,26 @@ internal fun ChatThread(
         )
     }
     // Signed in, Channel info also lists the channel's schedules (Dua AI triggers with its conversation).
-    LaunchedEffect(channelInfoOpen, signedIn) {
-        if (channelInfoOpen && signedIn && channel != null) agentsViewModel.ensureSchedulesLoaded()
+    LaunchedEffect(channelInfoShown, signedIn) {
+        if (channelInfoShown && signedIn) agentsViewModel.ensureSchedulesLoaded()
     }
-    if (channel != null && channelInfoOpen) {
+    LaunchedEffect(channelInfoShown, channel?.id) {
+        if (channelInfoShown) channel?.let { loadChannelRules(it.id) }
+    }
+    if (channel != null && channelInfoShown) {
         val channelSchedules =
             agentsState.allTriggers?.filter { it.conversationId == channel.id }
                 ?: if (agentsState.allTriggersError != null) emptyList() else null
         val liveTasks by TaskAttention.tasks.collectAsStateWithLifecycle()
         val artifactsState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
-        val openTask: (DuaTask) -> Unit = { task ->
-            channelInfoOpen = false
-            TaskOpenRequest.request(task.id)
+        // Everything's sheet is on the main screen, where the dock also leads back, so it closes.
+        val openTasks = {
+            channelInfoOpen = !channel.everything
             navigator.navigate(DuaNavKey.Tasks)
+        }
+        val openTask: (DuaTask) -> Unit = { task ->
+            TaskOpenRequest.request(task.id)
+            openTasks()
         }
         ChannelInfoSheet(
             channel = channel,
@@ -335,11 +346,31 @@ internal fun ChatThread(
                 channelInfoOpen = false
                 navigator.navigate(DuaNavKey.Search)
             },
-            onOpenTasks = {
-                channelInfoOpen = false
-                navigator.navigate(DuaNavKey.Tasks)
-            },
+            onOpenTasks = openTasks,
             onOpenTask = openTask,
+            delete =
+                ChannelDelete(
+                    step = channelDeleteStep,
+                    runningSchedules =
+                        agentsState.allTriggers?.count { it.conversationId == channel.id && it.enabled },
+                    onAsk = { channelDeleteStep = ChannelDeleteStep.Ask },
+                    onCancel = { channelDeleteStep = null },
+                    onConfirm = {
+                        channelDeleteStep = ChannelDeleteStep.Deleting
+                        scope.launch {
+                            if (chatChannelsRepository.delete(channel.id)) {
+                                channelDeleteStep = null
+                                channelInfoOpen = false
+                                // Leave first: this chat no longer exists. Clearing it also ends its work.
+                                currentOnOpenMainChat()
+                                transcriptStore.clear(chatId)
+                                conversationsRepository.refresh()
+                            } else {
+                                channelDeleteStep = ChannelDeleteStep.Failed
+                            }
+                        }
+                    },
+                ).takeIf { (signedInOverride ?: signedIn) && !channel.everything },
             // "See all" opens every canvas, so only Everything offers it; a channel lists all of its own.
             onOpenArtifacts =
                 if (channel.everything) {
