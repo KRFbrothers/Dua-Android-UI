@@ -3,6 +3,7 @@ package ai.duagenai.design.core.ui
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.CatalogSkill
 import ai.duagenai.design.core.model.CatalogSkillDetail
 import ai.duagenai.design.core.model.SkillItem
@@ -331,7 +332,7 @@ internal fun QuickSkillRow(
     val openCd = stringResource(R.string.skill_detail_open_cd, skill.slug)
     Surface(
         shape = TeamilyShapes.lg,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = teamilyPalette().cardFill,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier =
             Modifier

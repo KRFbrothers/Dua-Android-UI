@@ -869,6 +869,7 @@ internal fun SkillConfigScreen(
                                         shape = CircleShape,
                                         color =
                                             if (on) palette.primarySoft else MaterialTheme.colorScheme.surfaceVariant,
+                                        border = BorderStroke(1.dp, palette.borderStrong),
                                         modifier = Modifier.size(36.dp),
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
@@ -973,6 +974,7 @@ internal fun SkillConfigScreen(
                                     Surface(
                                         shape = CircleShape,
                                         color = MaterialTheme.colorScheme.surfaceVariant,
+                                        border = BorderStroke(1.dp, palette.borderStrong),
                                         modifier = Modifier.size(36.dp),
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
