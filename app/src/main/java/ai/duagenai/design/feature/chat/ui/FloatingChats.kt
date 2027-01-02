@@ -13,6 +13,7 @@ import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.ChatMarkdown
 import ai.duagenai.design.core.ui.DuaIcons
+import ai.duagenai.design.core.ui.rememberDuaHaptics
 import ai.duagenai.design.core.ui.touchTarget48
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
@@ -189,6 +190,7 @@ private fun FloatingChatCard(
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
+    val haptics = rememberDuaHaptics()
     val tone = chat.status.tone()
     val shape = TeamilyShapes.card
     val openLabel = stringResource(R.string.floating_chat_open)
@@ -255,7 +257,10 @@ private fun FloatingChatCard(
                                     interactionSource = null,
                                     indication = null,
                                     role = Role.Button,
-                                    onClick = onStop,
+                                    onClick = {
+                                        haptics.reject()
+                                        onStop()
+                                    },
                                 ),
                             ).background(FloatingChatColors.control, CircleShape)
                             .padding(horizontal = spacing.smd, vertical = spacing.xs)

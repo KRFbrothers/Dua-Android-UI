@@ -25,6 +25,7 @@ import ai.duagenai.design.core.ui.DuaTextButton
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.pastGutter
+import ai.duagenai.design.core.ui.rememberDuaHaptics
 import ai.duagenai.design.core.ui.replyAsPlainText
 import android.content.Intent
 import androidx.compose.foundation.BorderStroke
@@ -543,6 +544,7 @@ internal fun PlanCard(
     val spacing = LocalDuaGenAISpacing.current
     val scheme = MaterialTheme.colorScheme
     val reduceMotion = rememberReduceMotion()
+    val haptics = rememberDuaHaptics()
     val planCd = stringResource(R.string.plan_card_cd)
     val steps = visiblePlanSteps(card.steps)
     val statusRes =
@@ -607,7 +609,10 @@ internal fun PlanCard(
                 ) {
                     DuaButton(
                         variant = DuaButtonVariant.Outline,
-                        onClick = onCancel,
+                        onClick = {
+                            haptics.reject()
+                            onCancel()
+                        },
                         enabled = !card.busy,
                         modifier =
                             Modifier
@@ -618,7 +623,10 @@ internal fun PlanCard(
                         Text(text = stringResource(R.string.tasks_action_cancel), style = DuaGenAITextStyles.button)
                     }
                     DuaButton(
-                        onClick = onStart,
+                        onClick = {
+                            haptics.confirm()
+                            onStart()
+                        },
                         enabled = !card.busy,
                         modifier =
                             Modifier
@@ -645,7 +653,10 @@ internal fun PlanCard(
                 ) {
                     DuaButton(
                         variant = DuaButtonVariant.Outline,
-                        onClick = onCancel,
+                        onClick = {
+                            haptics.reject()
+                            onCancel()
+                        },
                         enabled = !card.busy,
                         modifier =
                             Modifier
@@ -683,6 +694,7 @@ internal fun MemoryFactCard(
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalDuaGenAISpacing.current
+    val haptics = rememberDuaHaptics()
     Surface(
         shape = TeamilyShapes.card,
         color = teamilyPalette().cardFill,
@@ -712,7 +724,10 @@ internal fun MemoryFactCard(
             ) {
                 DuaButton(
                     variant = DuaButtonVariant.Outline,
-                    onClick = onDismiss,
+                    onClick = {
+                        haptics.reject()
+                        onDismiss()
+                    },
                     enabled = !saving,
                     modifier =
                         Modifier
@@ -722,7 +737,10 @@ internal fun MemoryFactCard(
                     Text(text = stringResource(R.string.chat_memory_not_now), style = DuaGenAITextStyles.button)
                 }
                 DuaButton(
-                    onClick = onSave,
+                    onClick = {
+                        haptics.confirm()
+                        onSave()
+                    },
                     enabled = !saving,
                     modifier =
                         Modifier
@@ -859,6 +877,7 @@ internal fun ChatThreadSheetsHost(
     val forwardFailedMsg = stringResource(R.string.chat_forward_failed)
     val shareTitle = stringResource(R.string.chat_share_chooser)
     val context = LocalContext.current
+    val haptics = rememberDuaHaptics()
     val messages = uiState.messages
     var pendingDeleteMessage by remember { mutableStateOf<SavedMessage?>(null) }
 
@@ -1036,6 +1055,7 @@ internal fun ChatThreadSheetsHost(
                 DuaButton(
                     variant = DuaButtonVariant.Destructive,
                     onClick = {
+                        haptics.reject()
                         pendingDeleteMessage = null
                         onDeleteMessage(msg, deleteFailedMsg)
                     },

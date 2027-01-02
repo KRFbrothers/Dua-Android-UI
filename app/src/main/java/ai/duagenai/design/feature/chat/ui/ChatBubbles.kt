@@ -28,6 +28,7 @@ import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
 import ai.duagenai.design.core.ui.VerifiedCheck
 import ai.duagenai.design.core.ui.minTouchTarget
+import ai.duagenai.design.core.ui.rememberDuaHaptics
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -299,6 +300,7 @@ internal fun AgentApprovalCard(
     onReject: () -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
+    val haptics = rememberDuaHaptics()
     var showDiff by rememberSaveable(approval.id) { mutableStateOf(false) }
     val settled = approval.resolutionStatus != null
     val statusLabel =
@@ -439,7 +441,10 @@ internal fun AgentApprovalCard(
                 ) {
                     DuaButton(
                         variant = DuaButtonVariant.Outline,
-                        onClick = onReject,
+                        onClick = {
+                            haptics.reject()
+                            onReject()
+                        },
                         enabled = !approval.submitting,
                         modifier =
                             Modifier
@@ -454,7 +459,10 @@ internal fun AgentApprovalCard(
                         )
                     }
                     DuaButton(
-                        onClick = onApprove,
+                        onClick = {
+                            haptics.confirm()
+                            onApprove()
+                        },
                         enabled = !approval.submitting,
                         modifier =
                             Modifier
