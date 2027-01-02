@@ -8,6 +8,8 @@ import ai.duagenai.design.core.data.PROFILE_MEMORY_ID
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.model.MemoryReorganizeResult
 import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.network.CursorPage
+import ai.duagenai.design.core.ui.FailureCategory
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
@@ -632,4 +634,77 @@ class MemoryPagesViewModelTest {
         assertTrue(hasMemoryPageUnsavedChanges(item, "Initial", "v1, v2", "Work"))
         assertTrue(hasMemoryPageUnsavedChanges(item, "Initial", "bad,{tag}", "Work"))
     }
+
+    @Test
+    fun `load failure exposes categorized loadFailureCause`() =
+        runTest(dispatcher) {
+            val failing =
+                object : MemoryDataSource by InMemoryMemoryDataSource(seed = seed, loadDelayMs = 0) {
+                    override suspend fun fetch(): List<MemoryItem> = throw ApiError.forReadTimeout("Memory")
+
+                    override suspend fun getMemories(
+                        q: String?,
+                        unread: Boolean?,
+                        cursor: String?,
+                        limit: Int,
+                        topic: String?,
+                    ): CursorPage<MemoryItem> = throw ApiError.forReadTimeout("Memory")
+                }
+            val repo = MemoryRepository(dataSource = failing)
+            val vm = remember { MemoryViewModel(initialRepository = repo) }
+            vm.retry()
+            advanceUntilIdle()
+
+            assertEquals(FailureCategory.Timeout, vm.loadFailureCause?.category)
+        }
+
+    @Test
+    fun `failed page save preserves open draft and retries only on explicit retryLastMutation`() =
+        runTest(dispatcher) {
+            val inner = InMemoryMemoryDataSource(seed = seed, loadDelayMs = 0)
+            var attempts = 0
+            val source =
+                object : MemoryDataSource by inner {
+                    override suspend fun updatePage(
+                        id: String,
+                        body: String?,
+                        tags: List<String>?,
+                        topic: String?,
+                    ): MemoryItem {
+                        attempts += 1
+                        if (attempts == 1) {
+                            throw ApiError(status = 503, retryable = true, userMessage = "Server unavailable.")
+                        }
+                        return inner.updatePage(id, body, tags, topic)
+                    }
+                }
+            val repo = MemoryRepository(dataSource = source)
+            val vm = remember { MemoryViewModel(initialRepository = repo) }
+            vm.retry()
+            advanceUntilIdle()
+
+            vm.openPage("a1")
+            vm.savePage("a1", body = "Preserved draft", tags = emptyList(), topic = "Dua App", savedMessage = "Saved")
+            advanceUntilIdle()
+
+            assertEquals(1, attempts)
+            assertEquals("a1", vm.uiState.value.openPageId)
+            assertEquals(FailureCategory.Server, vm.lastFailureCause?.category)
+            assertTrue(vm.canRetryLastMutation)
+            assertTrue(vm.consumeMutationFailureSnackbar())
+
+            vm.retryLastMutation()
+            advanceUntilIdle()
+
+            assertEquals(2, attempts)
+            assertNull(vm.uiState.value.openPageId)
+            assertFalse(vm.canRetryLastMutation)
+            assertNull(vm.lastFailureCause)
+            assertEquals(
+                "Preserved draft",
+                vm.uiState.value.memories
+                    .first { it.id == "a1" }
+                    .body,
+            )
+        }
 }
