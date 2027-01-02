@@ -1341,6 +1341,7 @@
     <string name="tasks_detail_copied">Copied</string>
     <string name="tasks_detail_retry">Retry</string>
     <string name="tasks_detail_failed_title">Why it stopped</string>
+    <string name="tasks_checker_failed">Dua checked its research and it was not good enough to use.</string>
     <string name="tasks_detail_result">What Dua wrote</string>
     <string name="tasks_add_hint">Add a task…</string>
     <string name="tasks_add_send_cd">Add task</string>

@@ -30,3 +30,11 @@ data class DuaTask(
     /** When the task completed, failed or was stopped, or 0 while it is open. */
     val endedAtMs: Long = 0L,
 )
+
+private val CheckerVerdict = Regex("^\\s*verdict:\\s*fail\\b[.:]?", RegexOption.IGNORE_CASE)
+
+/** True when [error] is the answer of the engine's Checker step, whose first line is always "VERDICT: fail". */
+internal fun isCheckerFailure(error: String): Boolean = CheckerVerdict.containsMatchIn(error)
+
+/** What the Checker wrote after its verdict, blank when it gave no reason; any other error is unchanged. */
+internal fun withoutCheckerVerdict(error: String): String = error.replace(CheckerVerdict, "").trim()
