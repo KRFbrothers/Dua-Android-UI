@@ -72,6 +72,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
@@ -934,13 +935,14 @@ internal fun channelIconRes(key: String): Int =
 @Composable
 internal fun channelTint(key: String): Color {
     val palette = teamilyPalette()
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     return when (key) {
         "clay" -> palette.accentText
         "ember" -> palette.tileBrown
-        "blue" -> palette.tileBlue
-        "green" -> palette.tileMint
-        "violet" -> palette.tileViolet
-        "pink" -> palette.tilePink
+        "blue" -> MaterialTheme.colorScheme.tertiary
+        "green" -> if (isDark) palette.tileMint else palette.accentHover
+        "violet" -> palette.violet
+        "pink" -> palette.danger
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 }

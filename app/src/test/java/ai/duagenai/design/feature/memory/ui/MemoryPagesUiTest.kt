@@ -8,9 +8,15 @@ import ai.duagenai.design.core.data.MemoryUiState
 import ai.duagenai.design.core.data.NEXT_ACTIONS_MEMORY_ID
 import ai.duagenai.design.core.data.PROFILE_MEMORY_ID
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.TeamilyPalette
+import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.model.MemoryReorganizeResult
 import androidx.activity.ComponentActivity
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -406,5 +412,63 @@ class MemoryPagesUiTest {
         compose.onNodeWithTag("memory_graph_node_m0").performSemanticsAction(SemanticsActions.OnClick)
         waitForTag("memory_page")
         waitForText("Memory page 0")
+    }
+
+    @Test
+    fun `graphTopicColors meet WCAG AA non-text contrast in light theme`() =
+        assertGraphTopicColorsContrast(darkTheme = false)
+
+    @Test
+    fun `graphTopicColors meet WCAG AA non-text contrast in dark theme`() =
+        assertGraphTopicColorsContrast(darkTheme = true)
+
+    private fun assertGraphTopicColorsContrast(darkTheme: Boolean) {
+        val nodes =
+            listOf(
+                MemoryItem("t1", "Alpha", "Summary", "", "Note", topic = "Work"),
+                MemoryItem("t2", "Beta", "Summary", "", "Note", topic = "Health"),
+                MemoryItem("t3", "Gamma", "Summary", "", "Note", topic = "Ideas"),
+                MemoryItem("t4", "Delta", "Summary", "", "Note", topic = "Finance"),
+            )
+        var capturedLegend: List<Pair<String, Color>>? = null
+        var capturedScheme: ColorScheme? = null
+        var capturedPalette: TeamilyPalette? = null
+        compose.setContent {
+            DuaGenAITheme(darkTheme = darkTheme) {
+                capturedScheme = MaterialTheme.colorScheme
+                capturedPalette = teamilyPalette()
+                capturedLegend = graphTopicColors(nodes).first
+            }
+        }
+        compose.waitForIdle()
+        val legend = requireNotNull(capturedLegend)
+        val colorScheme = requireNotNull(capturedScheme)
+        val palette = requireNotNull(capturedPalette)
+        assertEquals("darkTheme=$darkTheme expects 4 topic colors", 4, legend.size)
+        assertEquals(
+            "darkTheme=$darkTheme topic colors stay distinct",
+            4,
+            legend.map { it.second }.distinct().size,
+        )
+        for ((topic, color) in legend) {
+            val canvasContrast = contrastRatio(color, palette.memoryCanvas)
+            assertTrue(
+                "darkTheme=$darkTheme topic=$topic canvas contrast=$canvasContrast below 3.0:1",
+                canvasContrast >= 3.0f,
+            )
+            val surfaceContrast = contrastRatio(color, colorScheme.surface)
+            assertTrue(
+                "darkTheme=$darkTheme topic=$topic surface contrast=$surfaceContrast below 3.0:1",
+                surfaceContrast >= 3.0f,
+            )
+        }
+    }
+
+    private fun contrastRatio(
+        first: Color,
+        second: Color,
+    ): Float {
+        val (low, high) = listOf(first.luminance(), second.luminance()).sorted()
+        return (high + 0.05f) / (low + 0.05f)
     }
 }

@@ -9,6 +9,7 @@ import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.TeamilyLightPalette
 import ai.duagenai.design.core.designsystem.TeamilyMarks
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.BuildProposal
@@ -46,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -172,7 +174,12 @@ internal fun createKindSubtitleColor(colorScheme: ColorScheme): Color = colorSch
 internal fun createKindIconTint(
     tile: CreateTile,
     colorScheme: ColorScheme,
-): Color = tile.color ?: colorScheme.onSurface
+): Color =
+    if (tile.key == "slides" && colorScheme.background.luminance() >= 0.5f) {
+        TeamilyLightPalette.warning
+    } else {
+        tile.color ?: colorScheme.onSurface
+    }
 
 @Composable
 internal fun CreateKindScreen(

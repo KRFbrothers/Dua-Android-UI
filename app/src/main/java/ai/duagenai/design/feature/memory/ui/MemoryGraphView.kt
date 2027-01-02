@@ -202,11 +202,11 @@ internal fun MemoryGraphView(
 
 /** One colour a topic, in order, and the outline grey for a page that has none. */
 @Composable
-private fun graphTopicColors(nodes: List<MemoryItem>): Pair<List<Pair<String, Color>>, List<Color>> {
+internal fun graphTopicColors(nodes: List<MemoryItem>): Pair<List<Pair<String, Color>>, List<Color>> {
     val palette = teamilyPalette()
     val none = MaterialTheme.colorScheme.outline
     val topicColors =
-        listOf(palette.accentText, palette.memoryTileProfile, palette.memoryTileActions, palette.tileViolet)
+        listOf(palette.accentText, MaterialTheme.colorScheme.tertiary, palette.warning, palette.violet)
     return remember(nodes, topicColors, none) {
         val topics = LinkedHashMap<String, String>()
         nodes.forEach { node ->
