@@ -8,7 +8,10 @@ name: AGENTS.md check
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, edited]
+    # No `edited`: a title or description edit would start a run with every job skipped,
+    # and GitHub reads the newest run, so the real results would no longer count (PR #816).
+    # A PR retargeted to main has no results until its next push, so it cannot merge untested.
+    types: [opened, synchronize, reopened]
   push:
     branches: [main]
 
@@ -16,16 +19,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: agents-md-check-${{ github.event.pull_request.number || github.ref }}${{ (github.event.action == 'edited' && github.event.changes.base == null) && format('-edit-{0}', github.run_id) || '' }}
+  group: agents-md-check-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   claims:
-    # GitHub counts a skipped required check as passed. On a title/description edit this
-    # job is skipped, so it must not carry the required name while the real run is going.
-    name: ${{ (github.event.action != 'edited' || github.event.changes.base != null) && 'AGENTS.md claims' || 'AGENTS.md claims (title edit)' }}
-    # Title/description edits are also `edited`; only re-run on base branch change.
-    if: github.event.action != 'edited' || github.event.changes.base != null
+    name: AGENTS.md claims
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
@@ -42,10 +41,7 @@ jobs:
         run: node scripts/check-agents-md.mjs --verbose
 
   secret-scan:
-    # Not the required name on a title edit, for the same reason as above.
-    name: ${{ (github.event.action != 'edited' || github.event.changes.base != null) && 'Secret scan' || 'Secret scan (title edit)' }}
-    # Title/description edits are also `edited`; only re-run on base branch change.
-    if: github.event.action != 'edited' || github.event.changes.base != null
+    name: Secret scan
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # Gitleaks lists the PR's commits; on a private repository that read needs its own permission.
