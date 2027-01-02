@@ -23,24 +23,23 @@ name: PR checks
 on:
   pull_request:
     branches: [main]
-    # `edited` covers a PR whose base branch was retargeted to main.
-    types: [opened, synchronize, reopened, edited]
+    # No `edited`: a title or description edit would start a run with every job skipped,
+    # and GitHub reads the newest run, so the real results would no longer count (PR #816).
+    # A PR retargeted to main has no results until its next push, so it cannot merge untested.
+    types: [opened, synchronize, reopened]
 
 permissions:
   contents: read
 
 # A new push to the same PR cancels the older run of all jobs, so stale runs
-# never hold a runner. Non-base title/body edits use a per-run group so they
-# cannot cancel an active run before job `if` guards skip them.
+# never hold a runner.
 concurrency:
-  group: pr-checks-${{ github.event.pull_request.number }}${{ (github.event.action == 'edited' && github.event.changes.base == null) && format('-edit-{0}', github.run_id) || '' }}
+  group: pr-checks-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
   changes:
     name: Detect changed paths
-    # Title/description edits are also `edited`; only re-run on base branch change.
-    if: github.event.action != 'edited' || github.event.changes.base != null
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -80,8 +79,7 @@ jobs:
   unit-tests:
     name: Unit tests
     needs: [changes]
-    # Title/description edits are also `edited`; only re-run on base branch change.
-    if: (github.event.action != 'edited' || github.event.changes.base != null) && needs.changes.outputs.run_gradle == 'true'
+    if: needs.changes.outputs.run_gradle == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -116,7 +114,7 @@ jobs:
   r8-release:
     name: R8 release minify
     needs: [changes]
-    if: (github.event.action != 'edited' || github.event.changes.base != null) && needs.changes.outputs.run_gradle == 'true'
+    if: needs.changes.outputs.run_gradle == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -188,7 +186,7 @@ jobs:
   kotlin-style:
     name: Kotlin style
     needs: [changes]
-    if: (github.event.action != 'edited' || github.event.changes.base != null) && needs.changes.outputs.run_gradle == 'true'
+    if: needs.changes.outputs.run_gradle == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
@@ -217,13 +215,11 @@ jobs:
         run: ktlint "app/src/**/*.kt" "**/*.kts"
 
   pr-checks-gate:
-    # GitHub counts a skipped required check as passed. On a title/description edit this
-    # job is skipped, so it must not carry the required name while the real run is going.
-    name: ${{ (github.event.action != 'edited' || github.event.changes.base != null) && 'PR checks gate' || 'PR checks gate (title edit)' }}
+    name: PR checks gate
     needs: [changes, unit-tests, r8-release, kotlin-style]
-    # Run even when check jobs are skipped (no app or build file) or fail, but stay
-    # skipped on title/description edits: the run of the last push decides.
-    if: always() && (github.event.action != 'edited' || github.event.changes.base != null)
+    # Run even when check jobs are skipped (no app or build file) or fail:
+    # GitHub counts a skipped required check as passed, so this job must never be skipped.
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
