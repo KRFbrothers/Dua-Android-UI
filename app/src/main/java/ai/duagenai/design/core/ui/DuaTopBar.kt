@@ -171,8 +171,8 @@ fun DuaSubScreenTopBar(
 }
 
 /**
- * Whether a task waits for the owner (Queued, Failed or Timed out). The Everything Hub opens from the
- * Sidebar, so the dot is on the menu circle that opens it and on the Sidebar's Everything row.
+ * Whether a task waits for the owner (Queued, Failed or Timed out). Tasks opens from the Sidebar,
+ * so the dot is on the menu circle that opens it and on the Sidebar's Tasks row.
  */
 val LocalTasksAttention = compositionLocalOf { false }
 

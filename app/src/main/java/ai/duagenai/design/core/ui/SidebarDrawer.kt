@@ -107,9 +107,9 @@ import kotlinx.coroutines.launch
  *
  *    Dua's name in the glass pill of a chat's top bar
  *    one clean list (owner decision 30 Dec 2026): Everything, which opens the
- *      Everything Hub (owner decision 28 Dec 2026), then Next Actions, Schedule,
- *      Notifications and Make (Computers is in the dock, owner decision 28 Dec
- *      2026; tasks are in the Everything Hub, owner decision 22 Dec 2026)
+ *      Everything Hub (owner decision 28 Dec 2026), then Tasks (owner decision
+ *      2 Jan 2027), Next Actions, Schedule, Notifications and Make (Computers is
+ *      in the dock, owner decision 28 Dec 2026)
  *    Channels, with "+" for a new one (Dua-Duet `ChannelsDrawerSheet`):
  *      ungrouped first, then each group under its name
  *    footer: Me avatar · green "Chat" pill (new chat) · settings circle
@@ -134,6 +134,7 @@ enum class DrawerDestination(
 ) {
     NewChat(R.string.drawer_dest_new_chat),
     Me(R.string.drawer_dest_me),
+    Tasks(R.string.tasks_title),
     NextActions(R.string.next_actions_title),
     Schedule(R.string.schedule_title),
     Notifications(R.string.notifications_title),
@@ -414,10 +415,7 @@ fun SidebarDrawer(
                         )
                     }
                     items(drawerRows()) { destination ->
-                        DrawerRow(
-                            title = stringResource(destination.labelRes),
-                            onClick = { onSelect(destination) },
-                        ) { DrawerRowIcon(destination.icon()) }
+                        DestinationRow(destination, onClick = { onSelect(destination) })
                     }
                     channelItems(
                         signedIn = signedIn,
@@ -541,6 +539,8 @@ private fun Modifier.drawerListFade(canvas: Color): Modifier =
 
 private fun DrawerDestination.icon(): ImageVector =
     when (this) {
+        DrawerDestination.Tasks -> DuaIcons.CheckSquare
+
         DrawerDestination.NextActions -> DuaIcons.ListChecks
 
         DrawerDestination.Schedule -> DuaIcons.Clock
@@ -614,21 +614,35 @@ private fun DrawerRowIcon(icon: ImageVector) =
         modifier = Modifier.size(LocalDuaGenAISizes.current.iconLg),
     )
 
-/** Everything: opens the Everything Hub, and has a dot while a task waits for the owner. */
+/** One of [drawerRows]. Tasks has a dot while a task waits for the owner. */
+@Composable
+private fun DestinationRow(
+    destination: DrawerDestination,
+    onClick: () -> Unit,
+) {
+    val title = stringResource(destination.labelRes)
+    val needsOwner = destination == DrawerDestination.Tasks && LocalTasksAttention.current
+    val needsYouCd = stringResource(R.string.needs_you_cd, title)
+    DrawerRow(
+        title = title,
+        onClick = onClick,
+        modifier = if (needsOwner) Modifier.semantics { contentDescription = needsYouCd } else Modifier,
+        titleEnd = { if (needsOwner) DuaAttentionDot(Modifier.testTag("drawer_tasks_dot")) },
+    ) { DrawerRowIcon(destination.icon()) }
+}
+
+/** Everything: opens the Everything Hub. */
 @Composable
 private fun EverythingRow(
     title: String,
     onClick: () -> Unit,
 ) {
     val name = title.ifBlank { stringResource(R.string.drawer_everything_title) }
-    val needsOwner = LocalTasksAttention.current
-    val openCd = if (needsOwner) stringResource(R.string.needs_you_cd, name) else name
     DrawerRow(
         title = name,
         subtitle = stringResource(R.string.drawer_everything_subtitle),
         onClick = onClick,
-        modifier = Modifier.testTag("drawer_channel_everything").semantics { contentDescription = openCd },
-        titleEnd = { if (needsOwner) DuaAttentionDot(Modifier.testTag("drawer_everything_dot")) },
+        modifier = Modifier.testTag("drawer_channel_everything").semantics { contentDescription = name },
     ) { DrawerRowIcon(DuaIcons.Layers) }
 }
 

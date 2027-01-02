@@ -563,6 +563,10 @@ fun DuaGenAINavHost(
                                 navigator.openNewDuaChat()
                             }
 
+                            DrawerDestination.Tasks -> {
+                                navigator.navigate(DuaNavKey.Tasks, singleTop = true)
+                            }
+
                             DrawerDestination.NextActions -> {
                                 navigator.navigate(DuaNavKey.NextActions(), singleTop = true)
                             }

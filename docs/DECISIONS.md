@@ -8,6 +8,7 @@ Navigation (owner decision 10 and 11 Dec 2026, Dua Gen Ai canvas): `HomeTab` has
 
 ## Decisions
 
+- Owner decision 2 Jan 2027: the Sidebar gets a Tasks row right under Everything, which opens All tasks (called final on the design canvas the same day). The dot for a task that needs the owner moves from the Everything row to it. This replaces the Sidebar part of the 22 Dec 2026 decision below; the Tasks tab stays removed, the dock does not change, and All tasks still opens from the Everything Hub too.
 - Owner decision 2 Jan 2027: a task opens on its own page in place of the bottom sheet (approved on the design canvas). Its steps stand on one line with what each found, and a finished task folds its earlier steps. The app now reads `steps[].output`, which the server already sent. No reply to a task yet: the backend has no call for it.
 - Owner decision 2 Jan 2027: a long press on the app icon offers New chat, Voice and Tasks (approved on the design canvas). The phone draws the list; the app gives the labels and icons.
 - Owner decision 2 Jan 2027: a reply's menu gets Share, and Copy and Share give clean text without markdown marks (approved on the design canvas).

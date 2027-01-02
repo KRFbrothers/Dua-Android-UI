@@ -22,7 +22,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 
-/** Registers All tasks, which the Everything Hub opens; it keeps the shared [tabDock]. */
+/** Registers All tasks, which the Sidebar and the Everything Hub open; it keeps the shared [tabDock]. */
 internal fun EntryProviderScope<NavKey>.tasksEntries(
     navigator: DuaNavigator,
     tabDock: @Composable () -> Unit = {},

@@ -1785,6 +1785,20 @@ class DuaGenAINavHostTest {
         assertEquals(DuaNavKey.Home, currentKey())
     }
 
+    /** The Sidebar's Tasks row opens All tasks straight above Home, so Back does not go through the hub. */
+    @Test
+    fun tasksOpensFromTheSidebarAndBackReturnsHome() {
+        launch()
+        switchTo(HomeMode.Dua)
+        openDrawer()
+        compose.onNodeWithText("Tasks").performClick()
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.Tasks, currentKey())
+        compose.onNodeWithTag("tasks_back_button").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.Home, currentKey())
+    }
+
     /**
      * No real unread source yet: by default the Space tab draws no dot and
      * announces just "Space". With hasUnreadSpace = true the
@@ -2050,7 +2064,7 @@ class DuaGenAINavHostTest {
         assertEquals(HomeTab.Chats, homeTabFor(DuaNavKey.Home))
         assertEquals(HomeTab.Managed, homeTabFor(DuaNavKey.Agents))
         assertEquals(HomeTab.Computers, homeTabFor(DuaNavKey.Computers))
-        // The Everything Hub opens from the Sidebar, and All tasks from the hub.
+        // The Everything Hub and All tasks open from the Sidebar.
         assertEquals(null, homeTabFor(DuaNavKey.Hub))
         assertEquals(null, homeTabFor(DuaNavKey.Tasks))
         assertEquals(HomeTab.Space, homeTabFor(DuaNavKey.Artifacts))

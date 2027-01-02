@@ -162,7 +162,7 @@ object TaskOpenRequest {
 
 /**
  * Whether the owner has a task to act on, for the dot on the Sidebar's
- * menu circle and its Everything row (owner decision 28 Dec 2026): one waiting to be started
+ * menu circle and its Tasks row (owner decision 2 Jan 2027): one waiting to be started
  * ([DuaTaskState.Queued]) or one that failed or timed out and wants a Retry.
  * The nav host fills it on sign-in and the Tasks screen after every load and action.
  */
