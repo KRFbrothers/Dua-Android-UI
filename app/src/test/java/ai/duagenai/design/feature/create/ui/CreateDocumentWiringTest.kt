@@ -9,6 +9,7 @@ import ai.duagenai.design.core.data.ArtifactsUiState
 import ai.duagenai.design.core.data.InMemoryArtifactsDataSource
 import ai.duagenai.design.core.data.WriteResult
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.TeamilyLightPalette
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.ArtifactVersionItem
 import ai.duagenai.design.core.network.HttpClientProvider
@@ -592,12 +593,22 @@ class CreateDocumentWiringTest {
                 .assertTextEquals(compose.activity.getString(tile.subtitleRes))
 
             val iconTint = createKindIconTint(tile, colorScheme)
+            val expectedTint =
+                when {
+                    tile.key == "slides" && !darkTheme -> TeamilyLightPalette.warning
+                    tile.color != null -> tile.color
+                    else -> colorScheme.onSurface
+                }
+            assertEquals("darkTheme=$darkTheme kind=${tile.key} icon tint", expectedTint, iconTint)
             if (tile.color != null) {
-                assertEquals("kind=${tile.key} keeps category accent on icon", tile.color, iconTint)
-                assertNotEquals("kind=${tile.key} does not tint subtitle text", tile.color, subtitleColor)
-            } else {
-                assertEquals("kind=${tile.key} falls back to primary ink on icon", colorScheme.onSurface, iconTint)
+                assertNotEquals("kind=${tile.key} does not tint subtitle text", iconTint, subtitleColor)
             }
+            val (iconLow, iconHigh) = listOf(iconTint.luminance(), colorScheme.background.luminance()).sorted()
+            val iconRatio = (iconHigh + 0.05f) / (iconLow + 0.05f)
+            assertTrue(
+                "darkTheme=$darkTheme kind=${tile.key} icon contrast=$iconRatio below WCAG AA 3.0:1",
+                iconRatio >= 3.0f,
+            )
         }
     }
 }

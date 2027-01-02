@@ -1,11 +1,15 @@
 package ai.duagenai.design.core.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.TeamilyDarkPalette
+import ai.duagenai.design.core.designsystem.TeamilyLightPalette
+import ai.duagenai.design.core.designsystem.TeamilyMarks
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.test.assertIsDisplayed
@@ -14,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -144,6 +149,33 @@ class SilhouetteAvatarTest {
             compose.onNodeWithContentDescription(DARK_AVATAR_CD).assertIsDisplayed()
         } finally {
             compose.mainClock.autoAdvance = true
+        }
+    }
+
+    @Test
+    fun `silhouetteEyeColor meets WCAG AA non-text contrast for all swatches in light and dark palettes`() {
+        val palettes = listOf("light" to TeamilyLightPalette, "dark" to TeamilyDarkPalette)
+        for ((mode, palette) in palettes) {
+            assertEquals(
+                "$mode Cyan uses dark eyes",
+                TeamilyLightPalette.tileInk,
+                silhouetteEyeColor(AgentSwatch.Cyan.color(palette)),
+            )
+            assertEquals(
+                "$mode Violet keeps white eyes",
+                TeamilyMarks.paper,
+                silhouetteEyeColor(AgentSwatch.Violet.color(palette)),
+            )
+            for (swatch in AgentSwatch.entries) {
+                val fill = swatch.color(palette)
+                val eye = silhouetteEyeColor(fill)
+                val (low, high) = listOf(eye.luminance(), fill.luminance()).sorted()
+                val ratio = (high + 0.05f) / (low + 0.05f)
+                assertTrue(
+                    "$mode swatch=${swatch.name} eye contrast=$ratio below 3.0:1",
+                    ratio >= 3.0f,
+                )
+            }
         }
     }
 

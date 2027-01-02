@@ -68,6 +68,13 @@ import kotlin.math.sin
 /** The eye ink for the profile silhouette on a light body. */
 private val AvatarInk = TeamilyLightPalette.tileInk
 
+/** Luminance cutoff above which [SilhouetteAvatar] draws dark eyes instead of white. */
+private const val AVATAR_EYE_LUMINANCE_CUTOFF = 0.30f
+
+/** Picks dark or white eyes for a silhouette filled with [fill] to preserve >= 3:1 contrast. */
+internal fun silhouetteEyeColor(fill: Color): Color =
+    if (fill.luminance() > AVATAR_EYE_LUMINANCE_CUTOFF) AvatarInk else TeamilyMarks.paper
+
 /** A padded [DuaCard] section container. */
 @Composable
 fun DuaProfileCard(
@@ -490,7 +497,7 @@ internal fun SilhouetteAvatar(
                 } else {
                     remember { mutableFloatStateOf(1f) }
                 }
-            val eyeColor = if (color.luminance() > 0.45f) AvatarInk else TeamilyMarks.paper
+            val eyeColor = silhouetteEyeColor(color)
             Canvas(modifier = Modifier.fillMaxSize()) {
                 drawEyes(eyeColor, blinkState.value)
             }
