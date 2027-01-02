@@ -90,7 +90,7 @@ internal fun A2uiSurfaceCard(
         }
     Surface(
         shape = TeamilyShapes.card,
-        color = scheme.surfaceContainerLow,
+        color = scheme.surface,
         border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.5f)),
         modifier =
             modifier

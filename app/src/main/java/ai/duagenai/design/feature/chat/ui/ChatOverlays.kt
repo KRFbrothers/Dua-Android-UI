@@ -94,7 +94,7 @@ internal fun VoiceNoteRecorderBar(
     val formatted = String.format(java.util.Locale.US, "%02d:%02d", mm, ss)
     Surface(
         shape = TeamilyShapes.card,
-        color = scheme.surfaceContainerLow,
+        color = scheme.surface,
         border = BorderStroke(1.dp, scheme.outlineVariant),
         modifier =
             Modifier
@@ -329,7 +329,7 @@ internal fun MentionSuggestions(
                     }
                 },
                 shape = TeamilyShapes.card,
-                color = MaterialTheme.colorScheme.surfaceVariant,
+                color = teamilyPalette().cardFill,
                 modifier = Modifier.minTouchTarget(),
             ) {
                 Text(
@@ -418,7 +418,7 @@ internal fun PinnedMessagesBanner(
     val scheme = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
-        color = scheme.surfaceContainerLow,
+        color = scheme.surface,
         border = BorderStroke(1.dp, scheme.outlineVariant),
         modifier =
             Modifier

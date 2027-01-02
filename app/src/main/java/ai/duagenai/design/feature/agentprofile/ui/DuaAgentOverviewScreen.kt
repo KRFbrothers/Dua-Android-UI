@@ -209,7 +209,7 @@ fun DuaAgentOverviewScreen(
                                                 .widthIn(min = 96.dp)
                                                 .heightIn(min = 36.dp)
                                                 .clip(TeamilyShapes.capsule)
-                                                .background(c.body)
+                                                .background(c.recessed)
                                                 .border(1.dp, c.border, TeamilyShapes.capsule)
                                                 .padding(horizontal = 14.dp, vertical = 6.dp),
                                             label = shareTitle,

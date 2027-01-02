@@ -40,8 +40,8 @@ class HeroCardTintTest {
     @Test
     fun light_navPill_usesSageAndForestGreenText() {
         // The nav pill follows the Botanical Glass palette:
-        // DuagenAIGreenSoft (#E1EAE3) fill and DuagenAIGreenInk (#14452F) content.
-        assertEquals(Color(0xFFE1EAE3), TeamilyLightPalette.navSelected)
+        // DuagenAIGreenSoft (#DCE8DF) fill and DuagenAIGreenInk (#14452F) content.
+        assertEquals(Color(0xFFDCE8DF), TeamilyLightPalette.navSelected)
         assertEquals(Color(0xFF14452F), TeamilyLightPalette.navSelectedContent)
     }
 
@@ -71,7 +71,7 @@ class HeroCardTintTest {
     fun summaryCard_usesBrandSoftTokensInBothThemes() {
         // The Tool & Skill Configuration card uses its own userBubble/soft fill,
         // separate from the neutral hero-card surface.
-        assertEquals(Color(0xFFE1EAE3), TeamilyLightPalette.cardSummaryColor)
+        assertEquals(Color(0xFFDCE8DF), TeamilyLightPalette.cardSummaryColor)
         assertEquals(Color(0xFF232629), TeamilyDarkPalette.cardSummaryColor)
     }
 
@@ -96,24 +96,39 @@ class HeroCardTintTest {
     }
 
     @Test
+    fun cardFill_isWhiteInLight_andKeepsTheDarkCard() {
+        assertEquals(Color(0xFFFFFFFF), TeamilyLightPalette.cardFill)
+        assertEquals(Color(0xFF232629), TeamilyDarkPalette.cardFill)
+    }
+
+    @Test
+    fun lightColours_doNotReachTheDarkPalette() {
+        // Shared by both themes before the light palette changed on 2 Jan 2027; dark keeps its values.
+        assertEquals(Color(0xFF1F241F), TeamilyDarkPalette.tileInk)
+        assertEquals(Color(0xFF1F241F), TeamilyDarkPalette.memoryTileInkDark)
+        assertEquals(Color(0xFFE1EAE3), TeamilyDarkPalette.tileMint)
+        assertEquals(Color(0xFFF2EFE9), TeamilyDarkPalette.greenCardInk)
+    }
+
+    @Test
     fun lightPalette_matchesBotanicalGlassTokens() {
         val p = TeamilyLightPalette
         assertEquals(Color(0xFFF3EFE6), p.bgCanvas)
-        assertEquals(Color(0xFFFAF8F3), p.bgSurface)
-        assertEquals(Color(0xFFEFEBE1), p.bgElevated)
-        assertEquals(Color(0xFFEFEBE1), p.bgLayerBase)
-        assertEquals(Color(0xB8FAF8F3), p.bgGlass)
-        assertEquals(Color(0xFF1F241F), p.textPrimary)
-        assertEquals(Color(0xFF5C645C), p.textSecondary)
-        assertEquals(Color(0xFFE2DDD2), p.border)
-        assertEquals(Color(0xFF717973), p.borderStrong)
+        assertEquals(Color(0xFFFFFFFF), p.bgSurface)
+        assertEquals(Color(0xFFF3EFE6), p.bgElevated)
+        assertEquals(Color(0xFFF3EFE6), p.bgLayerBase)
+        assertEquals(Color(0xB8FFFFFF), p.bgGlass)
+        assertEquals(Color(0xFF1A1F1A), p.textPrimary)
+        assertEquals(Color(0xFF4A524A), p.textSecondary)
+        assertEquals(Color(0xFFD1C9B8), p.border)
+        assertEquals(Color(0xFF6A726B), p.borderStrong)
         assertEquals(Color(0xFF14452F), p.accent)
-        assertEquals(Color(0xFFE1EAE3), p.accentSoft)
+        assertEquals(Color(0xFFDCE8DF), p.accentSoft)
         assertEquals(Color(0xFF14452F), p.accentText)
         assertEquals(Color(0xFF2D6A4F), p.accentHover)
         assertEquals(Color(0xFF14452F), p.actionBlack)
-        assertEquals(Color(0xFFF2EFE9), p.onAction)
-        assertEquals(Color(0xFF8A5F00), DuagenAIWarning)
+        assertEquals(Color(0xFFFFFFFF), p.onAction)
+        assertEquals(Color(0xFF7A5200), DuagenAIWarning)
         assertEquals(Color(0xFFB3261E), DuagenAIError)
     }
 

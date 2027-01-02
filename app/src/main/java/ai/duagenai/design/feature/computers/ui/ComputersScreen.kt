@@ -7,6 +7,7 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.LocalGlassSource
 import ai.duagenai.design.core.designsystem.TeamilyMonoStyle
+import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
@@ -412,7 +413,7 @@ private fun ComputerCard(
         onClick = onClick,
         enabled = enabled,
         shape = MaterialTheme.shapes.extraLarge,
-        color = scheme.surfaceVariant,
+        color = teamilyPalette().cardFill,
         modifier = modifier.fillMaxWidth().sizeIn(minHeight = sizes.touchTarget),
     ) {
         Row(

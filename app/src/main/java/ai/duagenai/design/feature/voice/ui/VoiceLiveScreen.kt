@@ -444,7 +444,7 @@ fun VoiceLiveScreen(
                         Spacer(Modifier.height(16.dp))
                         Surface(
                             shape = TeamilyShapes.card,
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            color = teamilyPalette().cardFill,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             modifier =
                                 Modifier

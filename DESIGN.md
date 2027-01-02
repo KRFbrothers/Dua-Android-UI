@@ -1,6 +1,6 @@
 # Dua Gen AI design system
 
-**Botanical Glass (Light) + Smoked Obsidian Glass (Dark).** Locked by the owner on 25 Dec 2026; it replaces Quiet Luxury.
+**Botanical Glass (Light) + Smoked Obsidian Glass (Dark).** Locked by the owner on 25 Dec 2026; it replaces Quiet Luxury. The light values are the owner's "Warm saaf" pick of 2 Jan 2027.
 
 This file holds the palette and the core rules. The rules for single components are in `docs/DESIGN.md`. The values live in code in `app/src/main/java/ai/duagenai/design/core/designsystem/Color.kt`, and `scripts/check-agents-md.mjs` checks that every hex below is there.
 
@@ -9,16 +9,16 @@ This file holds the palette and the core rules. The rules for single components 
 | Role | Value |
 | --- | --- |
 | Canvas | `#F3EFE6` Oat Beige |
-| Elevated and frosted surface | `#FAF8F3` Creamy Travertine; glass at 72%, safe 88%, high contrast 96% |
-| Surface container | `#EFEBE1` |
-| Hairline border | `#E2DDD2` |
-| Strong border | `#717973` |
+| Cards, elevated and frosted surface | `#FFFFFF`; glass at 72%, safe 88%, high contrast 96% |
+| Muted container (tiles, tracks, search) | `#E9E4D8` |
+| Hairline border | `#D1C9B8` |
+| Strong border | `#6A726B` |
 | Primary and action | `#14452F` Deep Forest Green |
-| On-primary | `#F2EFE9` |
-| Soft container, selected dock tab | `#E1EAE3` Earthy Sage |
+| On-primary | `#FFFFFF` |
+| Soft container, selected dock tab | `#DCE8DF` Earthy Sage |
 | User bubble | `#C9DACE`, a step deeper than the soft container so it stands out on the canvas |
-| Primary ink | `#1F241F` |
-| Secondary ink | `#5C645C` |
+| Primary ink | `#1A1F1A` |
+| Secondary ink | `#4A524A` |
 
 ## Dark: Smoked Obsidian Glass
 

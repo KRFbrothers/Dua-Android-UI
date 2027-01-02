@@ -253,7 +253,7 @@ private fun ReadyMadeCard(
     Surface(
         onClick = { actions.onOpenDetail(item) },
         shape = MaterialTheme.shapes.extraLarge,
-        color = scheme.surfaceVariant,
+        color = teamilyPalette().cardFill,
         border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, teamilyPalette().border),
         modifier = Modifier.fillMaxWidth().testTag("ready_made_card_${item.slug}"),
     ) {

@@ -327,7 +327,7 @@ private fun TeamTemplateCard(
     var rosterOpen by rememberSaveable(template.slug) { mutableStateOf(false) }
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
-        color = scheme.surfaceVariant,
+        color = teamilyPalette().cardFill,
         border = BorderStroke(sizes.strokeThin, palette.border),
         modifier =
             Modifier

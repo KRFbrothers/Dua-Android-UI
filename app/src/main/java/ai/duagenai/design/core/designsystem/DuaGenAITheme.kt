@@ -702,7 +702,7 @@ object DuaGenAITheme {
             // `buildLightColorScheme` (ui/theme/Theme.kt).
             secondary = DuagenAIActionBlack,
             onSecondary = DuagenAISurface,
-            secondaryContainer = DuagenAILine,
+            secondaryContainer = DuagenAISurfaceLow,
             onSecondaryContainer = p.textPrimary,
             tertiary = DuagenAIInfo,
             onTertiary = DuagenAISurface,

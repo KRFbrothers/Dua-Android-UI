@@ -449,7 +449,7 @@ private fun SettingsHeaderCircle(
     }
 }
 
-/** Dua Warm 5 Settings group card: 20dp surfaceVariant card with 1dp hairline border. */
+/** Dua Warm 5 Settings group card: `cardFill` card with 1dp hairline border. */
 @Composable
 internal fun SettingsDuetCard(
     modifier: Modifier = Modifier,
@@ -458,7 +458,7 @@ internal fun SettingsDuetCard(
     val palette = teamilyPalette()
     Surface(
         shape = DuagenAIShapeTokens.card,
-        color = MaterialTheme.colorScheme.surfaceVariant,
+        color = teamilyPalette().cardFill,
         border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, palette.border),
         modifier = modifier.fillMaxWidth(),
     ) {
