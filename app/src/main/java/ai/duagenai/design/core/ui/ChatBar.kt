@@ -392,7 +392,10 @@ fun ChatBar(
                         label = modeLabel,
                         contentDescription = agentModeCd,
                         enabled = enabled,
-                        onClick = onAgentModeClick,
+                        onClick = {
+                            haptics.virtualKey()
+                            onAgentModeClick()
+                        },
                         trailingIcon = DuaIcons.ChevronDown,
                     )
                 }
@@ -401,7 +404,10 @@ fun ChatBar(
                         label = stringResource(R.string.chat_prompts_chip),
                         contentDescription = skillsCd,
                         enabled = enabled,
-                        onClick = onSkillsClick,
+                        onClick = {
+                            haptics.virtualKey()
+                            onSkillsClick()
+                        },
                         leadingIcon = DuaIcons.Sparkles,
                         accent = true,
                     )
@@ -525,7 +531,10 @@ fun ChatBar(
                                                             interactionSource = removeInteraction,
                                                             indication = null,
                                                             role = Role.Button,
-                                                            onClick = { onDismissChip(chipText) },
+                                                            onClick = {
+                                                                haptics.virtualKey()
+                                                                onDismissChip(chipText)
+                                                            },
                                                         ).semantics { contentDescription = removeCd },
                                                 ).size(22.dp)
                                                 .clip(CircleShape)
@@ -543,7 +552,10 @@ fun ChatBar(
                                 }
                             } else {
                                 Surface(
-                                    onClick = { onDismissChip(chipText) },
+                                    onClick = {
+                                        haptics.virtualKey()
+                                        onDismissChip(chipText)
+                                    },
                                     enabled = enabled,
                                     shape = TeamilyShapes.md,
                                     color = MaterialTheme.colorScheme.surfaceContainerHigh,

@@ -25,6 +25,7 @@ import ai.duagenai.design.core.ui.DuaLoadingIndicator
 import ai.duagenai.design.core.ui.DuaSubScreenTopBar
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.core.ui.minTouchTarget
+import ai.duagenai.design.core.ui.rememberDuaHaptics
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -178,6 +179,7 @@ fun MemoryPageScreen(
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
+    val haptics = rememberDuaHaptics()
     val readOnly =
         memory.id == PROFILE_MEMORY_ID ||
             memory.id == NEXT_ACTIONS_MEMORY_ID ||
@@ -229,14 +231,25 @@ fun MemoryPageScreen(
                         ) {
                             if (!readOnly) {
                                 DuaButton(
-                                    onClick = { edit?.let(onSave) },
+                                    onClick = {
+                                        edit?.let {
+                                            haptics.confirm()
+                                            onSave(it)
+                                        }
+                                    },
                                     enabled = edit != null && !saving,
                                     modifier = Modifier.minTouchTarget().testTag("memory_page_save"),
                                 ) {
                                     Text(stringResource(R.string.memory_page_save))
                                 }
                             } else if (onUpdate != null) {
-                                MemoryUpdateButton(updating = updating, onClick = onUpdate)
+                                MemoryUpdateButton(
+                                    updating = updating,
+                                    onClick = {
+                                        haptics.confirm()
+                                        onUpdate()
+                                    },
+                                )
                             }
                             if (onOpenMenu != null) {
                                 DuaIconButton(
@@ -262,7 +275,13 @@ fun MemoryPageScreen(
             contentAlignment = Alignment.TopCenter,
         ) {
             if (history.open) {
-                MemoryHistoryPane(history = history, onRestore = onRestore)
+                MemoryHistoryPane(
+                    history = history,
+                    onRestore = { version ->
+                        haptics.confirm()
+                        onRestore(version)
+                    },
+                )
                 return@Box
             }
             Column(
@@ -308,6 +327,7 @@ fun MemoryPageScreen(
                 DuaButton(
                     variant = DuaButtonVariant.Destructive,
                     onClick = {
+                        haptics.reject()
                         showDiscardDialog = false
                         onBack()
                     },

@@ -178,6 +178,7 @@ fun ComposerSkillsSheet(
     skills: List<SkillItem>? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
+    val haptics = rememberDuaHaptics()
     DuaSheet(
         onDismissRequest = onDismiss,
         sheetState =
@@ -193,7 +194,10 @@ fun ComposerSkillsSheet(
                     DuaSwitchRow(
                         title = skill.title,
                         checked = skill.id in enabledSkillIds,
-                        onCheckedChange = { onToggleSkill(skill.id) },
+                        onCheckedChange = { checked ->
+                            haptics.toggle(checked)
+                            onToggleSkill(skill.id)
+                        },
                         summary = skill.summary.ifBlank { null },
                         contentPadding = PaddingValues(horizontal = spacing.gutter, vertical = spacing.sm),
                     )
@@ -256,6 +260,7 @@ fun ComposerAgentModeSheet(
     onSelectReadingMode: ((ReadingMode) -> Unit)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
+    val haptics = rememberDuaHaptics()
     DuaSheet(
         onDismissRequest = onDismiss,
         sheetState =
@@ -335,7 +340,10 @@ fun ComposerAgentModeSheet(
                             )
                         },
                     selectedIndex = modes.indexOf(readingMode),
-                    onSelect = { index -> onSelectReadingMode(modes[index]) },
+                    onSelect = { index ->
+                        haptics.segmentTick()
+                        onSelectReadingMode(modes[index])
+                    },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.gutter),
                     role = Role.RadioButton,
                 )
@@ -353,6 +361,7 @@ private fun AgentModeOptionSegments(
     horizontalPadding: Boolean = true,
 ) {
     val spacing = LocalDuaGenAISpacing.current
+    val haptics = rememberDuaHaptics()
     val selectedIndex = options.indexOfFirst { it.id == selected }
     Column(
         modifier =
@@ -364,7 +373,10 @@ private fun AgentModeOptionSegments(
         DuaSegmentedControl(
             segments = options.map { DuaSegment(label = it.label) },
             selectedIndex = selectedIndex,
-            onSelect = { index -> onSelect(options[index].id) },
+            onSelect = { index ->
+                haptics.segmentTick()
+                onSelect(options[index].id)
+            },
             modifier = Modifier.fillMaxWidth(),
             role = Role.RadioButton,
             compactLabelPadding = options.size >= 4,
@@ -461,6 +473,7 @@ private fun AgentModeOptionRows(
     onSelect: (String) -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
+    val haptics = rememberDuaHaptics()
     Column(Modifier.selectableGroup()) {
         options.forEach { option ->
             val isSelected = option.id == selected
@@ -472,7 +485,10 @@ private fun AgentModeOptionRows(
                         .selectable(
                             selected = isSelected,
                             role = Role.RadioButton,
-                            onClick = { onSelect(option.id) },
+                            onClick = {
+                                haptics.segmentTick()
+                                onSelect(option.id)
+                            },
                         ).padding(horizontal = spacing.gutter, vertical = spacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
