@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.CompositionLocalProvider
@@ -23,6 +25,9 @@ import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
@@ -58,6 +63,7 @@ import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -553,5 +559,60 @@ class SidebarAndChipsTest {
         compose.onNodeWithText("Channel 19").assertExists()
         val list = compose.onNode(hasScrollToNodeAction()).fetchSemanticsNode().boundsInRoot
         assertTrue("the list must start at or below the pill", list.top >= pill.bottom)
+    }
+
+    @Test
+    fun `channelTint meets WCAG AA non-text contrast in light theme`() = assertChannelTintContrast(darkTheme = false)
+
+    @Test
+    fun `channelTint meets WCAG AA non-text contrast in dark theme`() = assertChannelTintContrast(darkTheme = true)
+
+    private fun assertChannelTintContrast(darkTheme: Boolean) {
+        val resolved = LinkedHashMap<String, Color>()
+        var unknownTint: Color? = null
+        var capturedScheme: ColorScheme? = null
+        compose.setContent {
+            DuaGenAITheme(darkTheme = darkTheme) {
+                capturedScheme = MaterialTheme.colorScheme
+                CHANNEL_COLOR_KEYS.forEach { key ->
+                    resolved[key] = channelTint(key)
+                }
+                unknownTint = channelTint("unknown")
+            }
+        }
+        compose.waitForIdle()
+        val colorScheme = requireNotNull(capturedScheme)
+        assertEquals(
+            "darkTheme=$darkTheme unknown key falls back to onSurfaceVariant",
+            colorScheme.onSurfaceVariant,
+            unknownTint,
+        )
+        assertNotEquals(
+            "darkTheme=$darkTheme green stays distinct from clay",
+            resolved.getValue("clay"),
+            resolved.getValue("green"),
+        )
+        for (key in CHANNEL_COLOR_KEYS) {
+            val tint = resolved.getValue(key)
+            val pillBg = tint.copy(alpha = CHANNEL_TILE_ALPHA).compositeOver(colorScheme.background)
+            val pillContrast = contrastRatio(tint, pillBg)
+            assertTrue(
+                "darkTheme=$darkTheme key=$key pill contrast=$pillContrast below 3.0:1",
+                pillContrast >= 3.0f,
+            )
+            val surfaceContrast = contrastRatio(tint, colorScheme.surface)
+            assertTrue(
+                "darkTheme=$darkTheme key=$key surface contrast=$surfaceContrast below 3.0:1",
+                surfaceContrast >= 3.0f,
+            )
+        }
+    }
+
+    private fun contrastRatio(
+        first: Color,
+        second: Color,
+    ): Float {
+        val (low, high) = listOf(first.luminance(), second.luminance()).sorted()
+        return (high + 0.05f) / (low + 0.05f)
     }
 }
