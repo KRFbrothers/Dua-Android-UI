@@ -225,10 +225,14 @@
     <string name="chat_team_step_skipped">Skipped</string>
     <string name="chat_request_timeout">The reply took too long. Tap Retry.</string>
     <string name="chat_retry">Retry</string>
+    <string name="chat_edit_prompt">Edit prompt</string>
+    <string name="chat_reconnect_tool">Reconnect</string>
+    <string name="chat_send_failed_title">Message not sent</string>
+    <string name="chat_reply_interrupted_title">Reply interrupted</string>
     <string name="chat_not_sent_retry">Not sent · Tap to retry</string>
     <string name="chat_not_sent_offline">No internet. Your message hasn\'t been sent.</string>
     <string name="chat_reply_empty">Dua sent an empty reply. Tap Retry.</string>
-    <string name="chat_reply_interrupted">The reply stopped before it finished. Please try again.</string>
+    <string name="chat_reply_interrupted">The reply stopped before it finished due to a connection interruption. Tap Retry or edit your prompt.</string>
     <string name="chat_reply_failed">Dua could not finish this reply due to a connection or server error. Tap Retry or edit your prompt.</string>
     <string name="chat_sign_in_required">Sign in from Settings to send messages.</string>
     <string name="chat_approval_badge">Approval needed</string>

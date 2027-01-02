@@ -27,16 +27,20 @@ import ai.duagenai.design.core.model.Message
 import ai.duagenai.design.core.model.ReadingMode
 import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.model.SkillItem
+import ai.duagenai.design.core.network.LocalIsOnline
 import ai.duagenai.design.core.ui.AgentChatHeaderPill
 import ai.duagenai.design.core.ui.ChatBar
 import ai.duagenai.design.core.ui.ComposerSheet
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaEmptyState
+import ai.duagenai.design.core.ui.FailureCategory
 import ai.duagenai.design.core.ui.ListErrorState
 import ai.duagenai.design.core.ui.ListLoadingState
 import ai.duagenai.design.core.ui.LocalMainChatChrome
 import ai.duagenai.design.core.ui.LocalOpenCanvas
 import ai.duagenai.design.core.ui.LocalThreadAgent
+import ai.duagenai.design.core.ui.classifyFailureMessage
+import ai.duagenai.design.core.ui.failureCauseFor
 import ai.duagenai.design.core.ui.rememberDictation
 import ai.duagenai.design.core.ui.replyAsPlainText
 import androidx.compose.foundation.background
@@ -469,10 +473,45 @@ fun ChatScreen(
     val send: () -> Unit = onSend
     val stop: () -> Unit = onStop
     val retry: () -> Unit = onRetry
-    // A failed send is said once, on the owner's own message (owner decisions 29 and 30 Dec 2026).
-    val lastUserMessage = uiState.messages.lastOrNull { it.who == SavedMessage.USER }
+    val isOnline = LocalIsOnline.current
+    val lastMessage = uiState.messages.lastOrNull()
+    val lastUserMessage = lastMessage?.takeIf { it.who == SavedMessage.USER }
+    val isInterruptedReply = showError && lastMessage?.who == SavedMessage.AGENT
     val retryOnBubble = showError && retryText.isNotEmpty() && lastUserMessage != null
-    val showErrorBanner = showError && !retryOnBubble
+    val showErrorBanner = showError
+    val errorCause =
+        if (showError) {
+            val classified = classifyFailureMessage(errorText, retryable = retryText.isNotEmpty())
+            if (!isOnline &&
+                classified.category != FailureCategory.Auth &&
+                classified.category != FailureCategory.SessionLimit
+            ) {
+                failureCauseFor(
+                    category = FailureCategory.Offline,
+                    detail = classified.detail,
+                    retryable = classified.retryable,
+                )
+            } else {
+                classified
+            }
+        } else {
+            null
+        }
+    val editablePrompt =
+        retryText.ifEmpty {
+            uiState.messages
+                .lastOrNull { it.who == SavedMessage.USER }
+                ?.text
+                .orEmpty()
+        }
+    val reconnectLabel =
+        if (errorCause?.category == FailureCategory.Auth) {
+            stringResource(
+                if (onSignIn != null) R.string.action_sign_in else R.string.chat_reconnect_tool,
+            )
+        } else {
+            null
+        }
     val mainChat = LocalMainChatChrome.current
     val threadAgent = LocalThreadAgent.current
     // The main screen has its own stand-in while signed out.
@@ -529,6 +568,19 @@ fun ChatScreen(
 
     // Composer sheets (+ / Skills / MCP).
     var sheet by rememberSaveable(chatId) { mutableStateOf(ComposerSheet.None) }
+    val onReconnectAction: (() -> Unit)? =
+        if (errorCause?.category == FailureCategory.Auth) {
+            if (onSignIn != null) {
+                onSignIn
+            } else {
+                {
+                    onLoadConnectors()
+                    sheet = ComposerSheet.Mcp
+                }
+            }
+        } else {
+            null
+        }
     var searchOpen by rememberSaveable(chatId) { mutableStateOf(!highlightText.isNullOrBlank()) }
     var inChatQuery by rememberSaveable(chatId) { mutableStateOf(highlightText.orEmpty()) }
     var activeMatchPos by rememberSaveable(chatId) { mutableIntStateOf(0) }
@@ -1194,6 +1246,12 @@ fun ChatScreen(
                                         senderAvatar = agentsById[msg.agentId]?.avatar,
                                         senderVerified = otherAgentId(msg) == null,
                                         showRetry = retryOnBubble && msg === lastUserMessage,
+                                        failureCategory =
+                                            if (retryOnBubble && msg === lastUserMessage) {
+                                                errorCause?.category
+                                            } else {
+                                                null
+                                            },
                                         feedbackRating = msgId?.let { uiState.feedbackRatings[it] },
                                         feedbackBusy = msgId != null && msgId in uiState.feedbackBusyIds,
                                         isPlayingAudio = audioPath != null && voiceNote.playingAudioPath == audioPath,
@@ -1256,7 +1314,6 @@ fun ChatScreen(
                         uiState = uiState,
                         chatTitle = chatTitle,
                         draftState = draftState,
-                        retryOnBubble = retryOnBubble,
                         showErrorBanner = showErrorBanner,
                         showFollowUps = showFollowUps,
                         onApproveAction = onApproveAction,
@@ -1274,6 +1331,18 @@ fun ChatScreen(
                             followBottom = true
                             retry()
                         },
+                        errorCause = errorCause,
+                        isInterruptedReply = isInterruptedReply,
+                        onEditPrompt =
+                            if (editablePrompt.isNotBlank()) {
+                                {
+                                    draftState.edit { replace(0, length, editablePrompt) }
+                                }
+                            } else {
+                                null
+                            },
+                        reconnectLabel = reconnectLabel,
+                        onReconnect = onReconnectAction,
                     )
                 }
                 // Teamily's round "scroll to bottom" button. Shows once the reader
