@@ -512,19 +512,6 @@ fun ChatScreen(
         } else {
             null
         }
-    val onReconnectAction: (() -> Unit)? =
-        if (errorCause?.category == FailureCategory.Auth) {
-            if (onSignIn != null) {
-                onSignIn
-            } else {
-                {
-                    onLoadConnectors()
-                    sheet = ComposerSheet.Mcp
-                }
-            }
-        } else {
-            null
-        }
     val mainChat = LocalMainChatChrome.current
     val threadAgent = LocalThreadAgent.current
     // The main screen has its own stand-in while signed out.
@@ -581,6 +568,19 @@ fun ChatScreen(
 
     // Composer sheets (+ / Skills / MCP).
     var sheet by rememberSaveable(chatId) { mutableStateOf(ComposerSheet.None) }
+    val onReconnectAction: (() -> Unit)? =
+        if (errorCause?.category == FailureCategory.Auth) {
+            if (onSignIn != null) {
+                onSignIn
+            } else {
+                {
+                    onLoadConnectors()
+                    sheet = ComposerSheet.Mcp
+                }
+            }
+        } else {
+            null
+        }
     var searchOpen by rememberSaveable(chatId) { mutableStateOf(!highlightText.isNullOrBlank()) }
     var inChatQuery by rememberSaveable(chatId) { mutableStateOf(highlightText.orEmpty()) }
     var activeMatchPos by rememberSaveable(chatId) { mutableIntStateOf(0) }

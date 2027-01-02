@@ -585,8 +585,9 @@ internal fun ChatErrorBubble(
                 style = DuaGenAITextStyles.snippet,
                 color = MaterialTheme.colorScheme.onErrorContainer,
             )
-            val hasReconnect = onReconnect != null && !reconnectLabel.isNullOrBlank()
-            if (onRetry != null || onEditPrompt != null || hasReconnect) {
+            val reconnectAction = onReconnect
+            val reconnectText = reconnectLabel?.takeIf { it.isNotBlank() }
+            if (onRetry != null || onEditPrompt != null || (reconnectAction != null && reconnectText != null)) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(spacing.xs),
                     verticalArrangement = Arrangement.spacedBy(spacing.xs),
@@ -623,9 +624,9 @@ internal fun ChatErrorBubble(
                             )
                         }
                     }
-                    if (hasReconnect) {
+                    if (reconnectAction != null && reconnectText != null) {
                         DuaTextButton(
-                            onClick = onReconnect,
+                            onClick = reconnectAction,
                             modifier =
                                 Modifier
                                     .minTouchTarget()
@@ -634,7 +635,7 @@ internal fun ChatErrorBubble(
                             contentColor = MaterialTheme.colorScheme.error,
                         ) {
                             Text(
-                                text = reconnectLabel,
+                                text = reconnectText,
                                 style = DuaGenAITextStyles.button,
                             )
                         }
