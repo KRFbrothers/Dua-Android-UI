@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsFocused
@@ -120,9 +121,9 @@ class SidebarAndChipsTest {
     fun `drawer lists the canvas rows and no history or search`() {
         drawer()
         compose.onNodeWithTag("drawer_title").assertTextEquals("Dua")
-        // Everything, then the places, top to bottom (owner decision 30 Dec 2026).
+        // Everything, then the places, top to bottom (owner decisions 30 Dec 2026 and 2 Jan 2027).
         val tops =
-            listOf("Everything", "Next Actions", "Schedule", "Notifications", "Make", "Channels").map {
+            listOf("Everything", "Tasks", "Next Actions", "Schedule", "Notifications", "Make", "Channels").map {
                 compose
                     .onNodeWithText(it)
                     .fetchSemanticsNode()
@@ -131,8 +132,6 @@ class SidebarAndChipsTest {
         assertEquals(tops.sorted(), tops)
         // Computers is in the dock (owner decision 28 Dec 2026).
         compose.onNodeWithText("Computers").assertDoesNotExist()
-        // Tasks have one way in, the Everything Hub (owner decision 22 Dec 2026).
-        compose.onNodeWithText("Tasks").assertDoesNotExist()
         compose.onNodeWithText("Friend groups").assertDoesNotExist()
         compose.onNodeWithText("HISTORY").assertDoesNotExist()
         compose.onNodeWithText("No conversations yet").assertDoesNotExist()
@@ -201,12 +200,13 @@ class SidebarAndChipsTest {
         compose.onNodeWithText("Email checker").assertExists()
     }
 
-    /** The Everything Hub is not in the dock, so its row says when a task waits for the owner. */
+    /** The dot is on Tasks alone, not on Everything as well (owner decision 2 Jan 2027). */
     @Test
-    fun `the Everything row has a dot while a task needs the owner`() {
+    fun `the Tasks row has a dot while a task needs the owner`() {
         drawer(channels = channels, tasksAttention = true)
-        compose.onNodeWithTag("drawer_everything_dot", useUnmergedTree = true).assertExists()
-        compose.onNodeWithContentDescription("Everything, Needs you").assertExists()
+        compose.onAllNodesWithTag("drawer_tasks_dot", useUnmergedTree = true).assertCountEquals(1)
+        compose.onNodeWithContentDescription("Tasks, Needs you").assertExists()
+        compose.onNodeWithTag("drawer_channel_everything").assertContentDescriptionEquals("Everything")
     }
 
     @Test
@@ -230,7 +230,7 @@ class SidebarAndChipsTest {
         compose.onNodeWithTag("drawer_channel_everything").performClick()
         compose.waitForIdle()
         assertEquals(1, opened)
-        compose.onNodeWithTag("drawer_everything_dot", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("drawer_tasks_dot", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithTag("drawer_new_channel_button").assertDoesNotExist()
     }
 
@@ -487,13 +487,20 @@ class SidebarAndChipsTest {
     }
 
     @Test
-    fun `Next Actions, Schedule and Notifications select their places`() {
+    fun `Tasks, Next Actions, Schedule and Notifications select their places`() {
         val picked = mutableListOf<DrawerDestination>()
         drawer(onSelect = { picked += it })
-        listOf("Next Actions", "Schedule", "Notifications").forEach { compose.onNodeWithText(it).performClick() }
+        listOf("Tasks", "Next Actions", "Schedule", "Notifications").forEach {
+            compose.onNodeWithText(it).performClick()
+        }
         compose.waitForIdle()
         assertEquals(
-            listOf(DrawerDestination.NextActions, DrawerDestination.Schedule, DrawerDestination.Notifications),
+            listOf(
+                DrawerDestination.Tasks,
+                DrawerDestination.NextActions,
+                DrawerDestination.Schedule,
+                DrawerDestination.Notifications,
+            ),
             picked,
         )
     }
