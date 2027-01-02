@@ -534,7 +534,7 @@ private fun TeamAgentStack(template: TeamTemplate) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Each circle starts one avatar minus `smd` after the previous one, so
-        // they overlap by 8dp; a 1dp `listCard` ring separates them.
+        // they overlap by 8dp; a 1dp `cardFill` ring separates them.
         val step = sizes.iconXl - spacing.smd
         Box {
             shown.forEachIndexed { idx, agent ->
@@ -542,7 +542,7 @@ private fun TeamAgentStack(template: TeamTemplate) {
                     DuaAvatar(
                         seed = agent.slug,
                         size = sizes.iconXl,
-                        modifier = Modifier.border(sizes.strokeThin, palette.listCard, CircleShape),
+                        modifier = Modifier.border(sizes.strokeThin, palette.cardFill, CircleShape),
                     )
                 }
             }
@@ -554,7 +554,7 @@ private fun TeamAgentStack(template: TeamTemplate) {
                             .size(sizes.iconXl)
                             .clip(CircleShape)
                             .background(palette.stackMore)
-                            .border(sizes.strokeThin, palette.listCard, CircleShape),
+                            .border(sizes.strokeThin, palette.cardFill, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
