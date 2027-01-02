@@ -20,7 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -360,7 +360,7 @@ fun TasksRoute(
     onOpenTaskRequestHandled: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val snackbar = remember { SnackbarHostState() }
     val fallbackError = stringResource(R.string.tasks_load_error)
     val actionFailed by rememberUpdatedState(stringResource(R.string.tasks_action_failed))
@@ -381,7 +381,7 @@ fun TasksRoute(
                 }
 
                 is TasksUiEvent.ActionFailed -> {
-                    val causeText = viewModel.lastFailureCause?.let { context.getString(it.messageRes) }
+                    val causeText = viewModel.lastFailureCause?.let { resources.getString(it.messageRes) }
                     val message = formatFailureSnackbar(event.message, causeText ?: actionFailed)
                     val canRetry = viewModel.canRetryLastMutation
                     val result =
@@ -396,7 +396,7 @@ fun TasksRoute(
                 }
 
                 is TasksUiEvent.RefreshFailed -> {
-                    val causeText = viewModel.lastFailureCause?.let { context.getString(it.messageRes) }
+                    val causeText = viewModel.lastFailureCause?.let { resources.getString(it.messageRes) }
                     val message = formatFailureSnackbar(event.message, causeText ?: refreshFailed)
                     val canRetry = viewModel.canRetryLastMutation
                     val result =

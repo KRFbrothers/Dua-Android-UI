@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -57,6 +58,7 @@ fun MemoryRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // Space is owner-only: a non-owner (ai_access false) sees the owner-only state, never "Sign in".
     val context = LocalContext.current
+    val resources = LocalResources.current
     val container = remember(context) { (context.applicationContext as? DuaGenAIApplication)?.containerOrNull }
     val aiAccess by (container?.aiAccess ?: remember { MutableStateFlow<Boolean?>(null) }).collectAsStateWithLifecycle()
     val markReadFailed = stringResource(R.string.memory_mark_read_failed)
@@ -86,7 +88,7 @@ fun MemoryRoute(
                     val isFailure = viewModel.consumeMutationFailureSnackbar()
                     val canRetry = isFailure && viewModel.canRetryLastMutation
                     val causeMessage =
-                        if (isFailure) viewModel.lastFailureCause?.let { context.getString(it.messageRes) } else null
+                        if (isFailure) viewModel.lastFailureCause?.let { resources.getString(it.messageRes) } else null
                     val message =
                         if (isFailure) {
                             formatFailureSnackbar(event.message, causeMessage ?: event.message)

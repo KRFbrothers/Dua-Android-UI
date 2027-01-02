@@ -8,6 +8,7 @@ import ai.duagenai.design.core.data.PROFILE_MEMORY_ID
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.model.MemoryReorganizeResult
 import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.network.CursorPage
 import ai.duagenai.design.core.ui.FailureCategory
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -640,6 +641,14 @@ class MemoryPagesViewModelTest {
             val failing =
                 object : MemoryDataSource by InMemoryMemoryDataSource(seed = seed, loadDelayMs = 0) {
                     override suspend fun fetch(): List<MemoryItem> = throw ApiError.forReadTimeout("Memory")
+
+                    override suspend fun getMemories(
+                        q: String?,
+                        unread: Boolean?,
+                        cursor: String?,
+                        limit: Int,
+                        topic: String?,
+                    ): CursorPage<MemoryItem> = throw ApiError.forReadTimeout("Memory")
                 }
             val repo = MemoryRepository(dataSource = failing)
             val vm = remember { MemoryViewModel(initialRepository = repo) }
