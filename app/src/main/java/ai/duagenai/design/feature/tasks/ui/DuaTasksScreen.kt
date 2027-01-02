@@ -27,6 +27,7 @@ import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.core.ui.ListErrorState
 import ai.duagenai.design.core.ui.fadeUnderTopRow
 import ai.duagenai.design.core.ui.minTouchTarget
+import ai.duagenai.design.core.ui.rememberDuaHaptics
 import ai.duagenai.design.core.ui.taskErrorText
 import ai.duagenai.design.core.ui.taskStateIcon
 import androidx.activity.compose.BackHandler
@@ -966,6 +967,7 @@ private fun TaskRunPill(
     testTag: String,
 ) {
     val action = task.rowAction() ?: return
+    val haptics = rememberDuaHaptics()
     val palette = teamilyPalette()
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
@@ -979,7 +981,13 @@ private fun TaskRunPill(
         }
     val description = stringResource(cd, task.title)
     Surface(
-        onClick = { onAction(action) },
+        onClick = {
+            when (action) {
+                DuaTaskAction.Start, DuaTaskAction.Retry -> haptics.confirm()
+                DuaTaskAction.Cancel -> haptics.reject()
+            }
+            onAction(action)
+        },
         enabled = !busy,
         shape = CircleShape,
         color = if (stop) Color.Transparent else palette.accentSoft,
