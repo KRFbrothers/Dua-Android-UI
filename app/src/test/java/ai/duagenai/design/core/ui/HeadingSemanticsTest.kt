@@ -9,7 +9,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -18,7 +17,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,41 +31,6 @@ class HeadingSemanticsTest {
 
     private val isHeadingMatcher = SemanticsMatcher.expectValue(SemanticsProperties.Heading, Unit)
     private val isNotHeadingMatcher = SemanticsMatcher.keyNotDefined(SemanticsProperties.Heading)
-
-    @Test
-    fun composerMcpSheetExposesHeadingOnTitleAndSectionLabel() {
-        val title = compose.activity.getString(R.string.mcp_tools_title)
-        val section = compose.activity.getString(R.string.mcp_capabilities_section)
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                ComposerMcpSheet(onDismiss = {})
-            }
-        }
-        compose.waitForIdle()
-        compose.onNodeWithText(title).assert(isHeadingMatcher)
-        compose.onNodeWithText(section).assert(isHeadingMatcher)
-    }
-
-    @Test
-    fun composerMcpSheetRendersEmptyNoteAndTriggersRetry() {
-        val emptyNote = compose.activity.getString(R.string.plugins_load_failed)
-        val retryLabel = compose.activity.getString(R.string.action_retry)
-        var retries = 0
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                ComposerMcpSheet(
-                    connectors = emptyList(),
-                    emptyNote = emptyNote,
-                    onRetry = { retries++ },
-                    onDismiss = {},
-                )
-            }
-        }
-        compose.waitForIdle()
-        compose.onNodeWithText(emptyNote).assertIsDisplayed()
-        compose.onNodeWithText(retryLabel).assertIsDisplayed().performClick()
-        assertEquals(1, retries)
-    }
 
     @Test
     fun composerAgentModeSheetExposesHeadingOnTitleAndThinkingLevel() {

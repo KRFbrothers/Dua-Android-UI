@@ -59,6 +59,7 @@ class DuaIconsTest {
                 DuaIcons.Moon,
                 DuaIcons.Info,
                 DuaIcons.Code2,
+                DuaIcons.Calculator,
                 DuaIcons.Brain,
                 DuaIcons.Lightbulb,
                 DuaIcons.File,
