@@ -10,6 +10,7 @@ import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.DuaSwitch
 import ai.duagenai.design.core.ui.minTouchTarget
+import ai.duagenai.design.core.ui.rememberDuaHaptics
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -76,6 +77,7 @@ internal fun A2uiSurfaceCard(
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val scheme = MaterialTheme.colorScheme
+    val haptics = rememberDuaHaptics()
     val checked =
         remember(surface) {
             mutableStateMapOf<String, Boolean>().apply {
@@ -140,6 +142,7 @@ internal fun A2uiSurfaceCard(
                     is A2uiSurfaceItem.ActionButton -> {
                         DuaButton(
                             onClick = {
+                                haptics.confirm()
                                 onAction(
                                     A2uiActionEvent(
                                         surfaceId = surface.surfaceId,
@@ -175,14 +178,21 @@ private fun A2uiCheckRow(
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val scheme = MaterialTheme.colorScheme
+    val haptics = rememberDuaHaptics()
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
                 .clip(TeamilyShapes.md)
-                .toggleable(value = checked, role = role, onValueChange = { onToggle() })
-                .testTag(tag),
+                .toggleable(
+                    value = checked,
+                    role = role,
+                    onValueChange = { newChecked ->
+                        haptics.toggle(newChecked)
+                        onToggle()
+                    },
+                ).testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
