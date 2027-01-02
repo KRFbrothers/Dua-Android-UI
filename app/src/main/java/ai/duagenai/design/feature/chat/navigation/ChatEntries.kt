@@ -190,6 +190,7 @@ internal fun ChatThread(
             onConversationSaved = { scope.launch { conversationsRepository.refresh() } },
             isDuaAiConversation = isDuaAiConversation,
             ruleSuggestions = emptyChatSuggestions,
+            welcomeChannel = channel?.takeUnless { it.everything },
             chatTitle = shownTitle,
             isGroup = isGroupChatId(chatId),
             onBack = navigator::popBack,
