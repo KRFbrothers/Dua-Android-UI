@@ -1081,8 +1081,16 @@ class VoiceLiveViewModelTest {
             advanceUntilIdle()
 
             assertEquals(VoiceLivePhase.Failed, vm.uiState.value.phase)
-            assertEquals(FailureCategory.Timeout, vm.uiState.value.failureCause?.category)
-            assertEquals(FailureRecoveryAction.Retry, vm.uiState.value.failureCause?.recoveryAction)
+            assertEquals(
+                FailureCategory.Timeout,
+                vm.uiState.value.failureCause
+                    ?.category,
+            )
+            assertEquals(
+                FailureRecoveryAction.Retry,
+                vm.uiState.value.failureCause
+                    ?.recoveryAction,
+            )
 
             sessions.failWith = null
             vm.reconnect()
@@ -1181,8 +1189,16 @@ class VoiceLiveViewModelTest {
             advanceUntilIdle()
 
             assertEquals(VoiceLivePhase.Failed, vm.uiState.value.phase)
-            assertEquals(FailureCategory.AudioFocus, vm.uiState.value.failureCause?.category)
-            assertEquals(FailureRecoveryAction.EndOtherAudio, vm.uiState.value.failureCause?.recoveryAction)
+            assertEquals(
+                FailureCategory.AudioFocus,
+                vm.uiState.value.failureCause
+                    ?.category,
+            )
+            assertEquals(
+                FailureRecoveryAction.EndOtherAudio,
+                vm.uiState.value.failureCause
+                    ?.recoveryAction,
+            )
 
             audioSession.acquireResult = true
             vm.reconnect()
@@ -1193,7 +1209,11 @@ class VoiceLiveViewModelTest {
             advanceUntilIdle()
 
             assertEquals(VoiceLivePhase.Failed, vm.uiState.value.phase)
-            assertEquals(FailureCategory.AudioFocus, vm.uiState.value.failureCause?.category)
+            assertEquals(
+                FailureCategory.AudioFocus,
+                vm.uiState.value.failureCause
+                    ?.category,
+            )
 
             vm.reconnect()
             runCurrent()
@@ -1203,7 +1223,11 @@ class VoiceLiveViewModelTest {
             advanceUntilIdle()
 
             assertEquals(VoiceLivePhase.Ended, vm.uiState.value.phase)
-            assertEquals(FailureCategory.AudioFocus, vm.uiState.value.failureCause?.category)
+            assertEquals(
+                FailureCategory.AudioFocus,
+                vm.uiState.value.failureCause
+                    ?.category,
+            )
         }
 
     @Test
