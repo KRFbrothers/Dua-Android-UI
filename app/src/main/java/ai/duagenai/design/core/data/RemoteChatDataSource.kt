@@ -939,6 +939,85 @@ internal fun parseConnectorNames(raw: String): List<String> =
         emptyList()
     }
 
+/** Real OAuth 2.0 app connectors (Dua-Backend `GET /api/connectors`). */
+internal const val APP_CONNECTORS_PATH: String = "/api/connectors"
+
+/** One app connector row returned by `GET /api/connectors` (never includes tokens). */
+data class AppConnectorItem(
+    val id: String,
+    val name: String,
+    val summary: String,
+    val provider: String,
+    val status: String,
+    val configured: Boolean,
+    val connected: Boolean,
+    val enabled: Boolean,
+    val accountLabel: String = "",
+)
+
+/** Fetches the 9 app connectors and their live connection status from `dua-api`. */
+suspend fun fetchAppConnectors(client: JsonHttpClient = HttpClientProvider.client): List<AppConnectorItem> =
+    withContext(Dispatchers.IO) {
+        parseAppConnectors(
+            client.requestOrThrow("GET", ApiConfig.url(APP_CONNECTORS_PATH), label = "App connectors request"),
+        )
+    }
+
+/** Starts OAuth 2.0 for an app (`POST /api/connectors/:appId/connect`) and returns the browser `auth_url`. */
+suspend fun startAppConnectorOAuth(
+    appId: String,
+    client: JsonHttpClient = HttpClientProvider.client,
+): String =
+    withContext(Dispatchers.IO) {
+        val raw =
+            client.requestOrThrow(
+                method = "POST",
+                url = ApiConfig.url("$APP_CONNECTORS_PATH/$appId/connect"),
+                body = JSONObject().put("return_url", "duagenai://connectors").toString(),
+                label = "Connect app request",
+            )
+        JSONObject(raw).optString("auth_url").trim()
+    }
+
+/** Disconnects an app (`POST /api/connectors/:appId/disconnect`). */
+suspend fun disconnectAppConnector(
+    appId: String,
+    client: JsonHttpClient = HttpClientProvider.client,
+): Boolean =
+    withContext(Dispatchers.IO) {
+        val raw =
+            client.requestOrThrow(
+                method = "POST",
+                url = ApiConfig.url("$APP_CONNECTORS_PATH/$appId/disconnect"),
+                body = "{}",
+                label = "Disconnect app request",
+            )
+        JSONObject(raw).optBoolean("ok", false)
+    }
+
+/** Parses `{ "connectors": [...] }` from `GET /api/connectors`; bad JSON yields an empty list. */
+internal fun parseAppConnectors(raw: String): List<AppConnectorItem> =
+    try {
+        val rows = JSONObject(raw).optJSONArray("connectors") ?: JSONArray()
+        (0 until rows.length()).mapNotNull { index ->
+            val obj = rows.optJSONObject(index) ?: return@mapNotNull null
+            val id = obj.optString("id").trim().takeIf(String::isNotEmpty) ?: return@mapNotNull null
+            AppConnectorItem(
+                id = id,
+                name = obj.optString("name").trim().ifEmpty { id },
+                summary = obj.optString("summary").trim(),
+                provider = obj.optString("provider").trim(),
+                status = obj.optString("status").trim(),
+                configured = obj.optBoolean("configured", false),
+                connected = obj.optBoolean("connected", false),
+                enabled = obj.optBoolean("enabled", false),
+                accountLabel = obj.optString("account_label").trim(),
+            )
+        }
+    } catch (_: org.json.JSONException) {
+        emptyList()
+    }
+
 /** The engine's `contextActions` values (Dua-Backend `CONTEXT_ACTIONS`): the Memory and Recall chips. */
 const val CONTEXT_ACTION_REMEMBER: String = "remember"
 const val CONTEXT_ACTION_RECALL: String = "recall"
