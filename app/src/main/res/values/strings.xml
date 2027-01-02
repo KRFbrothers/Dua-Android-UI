@@ -134,6 +134,8 @@
     <string name="floating_chat_needs_you">Needs you</string>
     <string name="floating_chat_ready">Answer ready</string>
     <string name="floating_chat_failed">Reply failed</string>
+    <string name="floating_chat_tab_ready">Ready</string>
+    <string name="floating_chat_tab_failed">Failed</string>
     <string name="floating_chat_open">Open chat</string>
     <string name="floating_chat_answer">Answer now</string>
     <string name="floating_chat_hide">Hide card, the work goes on</string>
@@ -387,6 +389,8 @@
     <string name="chat_history_no_pinned_title">No pinned chats</string>
     <string name="chat_history_no_pinned_body">Press and hold a chat to pin it.</string>
     <string name="chat_history_row_cd">%1$s. %2$s. %3$s</string>
+    <string name="chat_history_failed_label">Failed</string>
+    <string name="chat_history_row_failed_cd">%1$s. %2$s. %3$s. %4$s</string>
     <string name="agents_empty_body">Make an agent for a job you repeat, like reviewing PRs or writing a weekly digest.</string>
     <string name="agents_mode_label">Mode: %1$s</string>
     <!-- Agents tab redesign: switcher, search, cards, empty states -->
@@ -940,9 +944,14 @@
     <string name="memory_reorganize_done_no_ai">Updated. Duplicates merged: %1$d, topics fixed: %2$d. Your profile needs the server AI key.</string>
     <string name="memory_graph_hint">A line means the same topic or tag.</string>
     <string name="memory_graph_cd">Memory graph. Pages: %1$d. Links: %2$d</string>
+    <string name="memory_graph_legend_cd">Topics</string>
     <plurals name="memory_graph_node_cd">
         <item quantity="one">%1$s, %2$d connection. Open memory page</item>
         <item quantity="other">%1$s, %2$d connections. Open memory page</item>
+    </plurals>
+    <plurals name="memory_graph_node_topic_cd">
+        <item quantity="one">%1$s, topic %2$s, %3$d connection. Open memory page</item>
+        <item quantity="other">%1$s, topic %2$s, %3$d connections. Open memory page</item>
     </plurals>
     <string name="memory_menu_expanded">Expanded</string>
     <string name="memory_menu_collapsed">Collapsed</string>

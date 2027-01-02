@@ -1057,6 +1057,7 @@ private fun PluginsTopChrome(
                 onClick = onConnectedClick,
                 shape = CircleShape,
                 color = Color.Transparent,
+                border = if (connectedSelected) BorderStroke(spacing.xxs, scheme.primary) else null,
                 shadowElevation = 0.dp,
                 modifier =
                     Modifier
@@ -1073,18 +1074,36 @@ private fun PluginsTopChrome(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                 ) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .size(spacing.sm)
-                                .clip(CircleShape)
-                                .background(if (connectedSelected) scheme.primary else scheme.outline),
-                    )
+                    if (connectedSelected) {
+                        Icon(
+                            imageVector = DuaIcons.Check,
+                            contentDescription = null,
+                            tint = scheme.primary,
+                            modifier = Modifier.size(sizes.avatarBadge).testTag("plugins_connected_pill_check"),
+                        )
+                    } else {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .size(spacing.sm)
+                                    .clip(CircleShape)
+                                    .background(scheme.outline),
+                        )
+                    }
                     Text(
                         text = label,
-                        style = MaterialTheme.typography.labelLarge,
+                        style =
+                            MaterialTheme.typography.labelLarge.copy(
+                                fontWeight =
+                                    if (connectedSelected) {
+                                        FontWeight.Bold
+                                    } else {
+                                        MaterialTheme.typography.labelLarge.fontWeight
+                                    },
+                            ),
                         color = if (connectedSelected) scheme.primary else scheme.onSurface,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
