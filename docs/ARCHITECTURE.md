@@ -25,7 +25,7 @@ flowchart TB
     end
 
     subgraph UI["Shared Design & UI"]
-        DS["core/designsystem/ (Dua Warm tokens, Theme, Type, Shapes)"]
+        DS["core/designsystem/ (Botanical Glass tokens, Theme, Type, Shapes)"]
         CUI["core/ui/ (ChatBar, Dock, Sidebar, Controls, TouchTargets)"]
     end
 
@@ -137,7 +137,7 @@ sequenceDiagram
 | Folder | Files | What is in it |
 | --- | --- | --- |
 | (root) | 1 | `DuaGenAIApplication.kt`: starts the app and owns the `AppContainer`. |
-| `core/designsystem/` | 7 | Dua Warm tokens: colours (`Color.kt`, `TeamilyTokens.kt`), theme (`DuaGenAITheme.kt`), Lato and JetBrains Mono type (`TeamilyTypography.kt`), shapes, effects, bot art. |
+| `core/designsystem/` | 7 | Botanical Glass tokens: colours (`Color.kt`, `TeamilyTokens.kt`), theme (`DuaGenAITheme.kt`), Lato and JetBrains Mono type (`TeamilyTypography.kt`), shapes, effects, bot art. |
 | `core/ui/` | 12 | Shared composables: chat bar, composer sheets, `DuaControls.kt` (chip, icon button, search field, switch), top bar, sidebar drawer, touch targets, haptics, URL opener, and `DuaFeatures.kt` (the hide/show flags). |
 | `core/di/` | 1 | `AppContainer.kt`: the hand-made DI container. Its `viewModelFactory` comes from `appViewModelFactory` in `DuaGenAIApplication.kt`. |
 | `core/notifications/` | 2 | System notifications and the background sync worker. |
@@ -192,7 +192,7 @@ ai/duagenai/design/
 ├── DuaGenAIApplication.kt     (stays)
 ├── nav/                       app shell: MainActivity, DuaGenAINavHost, DuaNavKeys (stays)
 ├── core/
-│   ├── designsystem/          Dua Warm tokens: colours, theme, Lato type, shapes (exists)
+│   ├── designsystem/          Botanical Glass tokens: colours, theme, Lato type, shapes (exists)
 │   ├── ui/                    shared composables used by 2+ features (exists)
 │   ├── network/               the one HTTP client, ApiConfig, API errors (new)
 │   ├── auth/                  session and token storage, sign-in helpers (new)

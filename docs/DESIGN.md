@@ -16,7 +16,7 @@ The owner chose this palette on 25 Dec 2026 in place of Quiet Luxury. The palett
 - Migration note: the canvas layout is the target. Code is moved to it one small PR at a time, and each PR deletes the old code it replaces (no duplicates, no leftovers). `HomeMode` stays on purpose: it is the internal switch the Dua and Chats dock tabs set, so the one `DuaNavKey.Home` draws either the Dua AI home or the Chats home; it is not a user toggle. Until a PR lands, `docs/SCREENS.md` describes the current app, not the target; update it in the PR that changes a screen.
 - These values live only as tokens in `core/designsystem/`. Change a value there, in a token PR, never in a screen.
 
-New UI follows the Dua app design (Dua Warm) layout with the palette above and is approved by the owner first, then coded one screen at a time.
+New UI follows the Dua app design (Botanical Glass) layout with the palette above and is approved by the owner first, then coded one screen at a time.
 
 - Offline status chrome: `OfflineStatusBanner` in `DuaFeedbackControls.kt` renders a slim, non-blocking top banner above `NavDisplay` in `DuaGenAINavHost.kt` when `LocalIsOnline` is `false`. It uses `teamilyPalette().warningSoft` as background and `teamilyPalette().warning` as foreground ink (WCAG AA contrast in light and dark), respects `rememberReduceMotion()`, and exposes `LiveRegionMode.Polite` semantics.
 
