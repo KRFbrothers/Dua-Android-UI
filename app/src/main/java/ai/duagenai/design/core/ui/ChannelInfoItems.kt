@@ -134,7 +134,7 @@ internal fun ImportantTaskItem(
             if (caption.isNotBlank()) {
                 Surface(
                     shape = TeamilyShapes.md,
-                    color = palette.bgSurface,
+                    color = palette.cardFill,
                     border = BorderStroke(1.dp, palette.border),
                     modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
                 ) {
@@ -186,7 +186,7 @@ internal fun ArtifactMiniCard(
     ) {
         Surface(
             shape = TeamilyShapes.md,
-            color = palette.bgSurface,
+            color = palette.cardFill,
             border = BorderStroke(1.dp, palette.border),
             modifier = Modifier.fillMaxWidth().height(96.dp),
         ) {
