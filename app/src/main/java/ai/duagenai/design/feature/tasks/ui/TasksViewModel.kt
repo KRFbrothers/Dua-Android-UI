@@ -6,15 +6,21 @@ import ai.duagenai.design.core.data.TaskAttention
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
 import ai.duagenai.design.core.network.safeUserMessage
+import ai.duagenai.design.core.ui.FailureCause
 import ai.duagenai.design.core.ui.UiText
+import ai.duagenai.design.core.ui.classifyFailure
+import ai.duagenai.design.core.ui.formatFailureSnackbar
 import android.util.Log
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -51,6 +57,8 @@ data class TasksUiState(
     val busyTaskIds: Set<String> = emptySet(),
     /** Bumped by [TasksViewModel.retry]; the route reloads when it changes. */
     val reloadToken: Int = 0,
+    /** Categorized failure cause for the last failed load, or null when loaded/loading. */
+    val loadFailureCause: FailureCause? = null,
 ) {
     /** What the list shows: the local tasks first, then the saved ones. */
     val shown: TasksLoad
@@ -91,6 +99,22 @@ class TasksViewModel : ViewModel() {
     private var prepared = false
     private var trackAttention = false
     private var loadJob: Job? = null
+    private var pendingRetryMutation: (() -> Unit)? = null
+
+    /** Categorized cause of the last failed task mutation or refresh, cleared on the next success. */
+    var lastFailureCause: FailureCause? = null
+        private set
+
+    /** True when the last failed mutation or refresh can be retried by an explicit user tap. */
+    val canRetryLastMutation: Boolean
+        get() = pendingRetryMutation != null
+
+    /** Re-runs the last retryable failed mutation after an explicit user tap on Retry. */
+    fun retryLastMutation() {
+        val retry = pendingRetryMutation ?: return
+        pendingRetryMutation = null
+        retry()
+    }
 
     /** Sets the first frame before anything is collected, so signed out never flashes the spinner. */
     fun prepareInitial(
@@ -124,13 +148,14 @@ class TasksViewModel : ViewModel() {
         loadJob?.cancel()
         trackAttention = !signedOut && load != null
         if (signedOut) {
-            _uiState.update { it.copy(remote = TasksLoad.SignedOut) }
+            _uiState.update { it.copy(remote = TasksLoad.SignedOut, loadFailureCause = null) }
             return
         }
         if (load == null) return
-        _uiState.update { it.copy(remote = TasksLoad.Loading) }
+        _uiState.update { it.copy(remote = TasksLoad.Loading, loadFailureCause = null) }
         loadJob =
             viewModelScope.launch {
+                var cause: FailureCause? = null
                 val result =
                     try {
                         TasksLoad.Loaded(load())
@@ -138,9 +163,10 @@ class TasksViewModel : ViewModel() {
                         throw e
                     } catch (e: Exception) {
                         Log.d(TAG, "Failed to load tasks", e)
+                        cause = classifyFailure(e)
                         TasksLoad.Failed(e.safeUserMessage(""))
                     }
-                _uiState.update { it.copy(remote = result) }
+                _uiState.update { it.copy(remote = result, loadFailureCause = cause) }
                 if (result is TasksLoad.Loaded) publishAttention(result.tasks)
             }
     }
@@ -158,12 +184,14 @@ class TasksViewModel : ViewModel() {
                 _uiState.update { it.copy(refreshing = true) }
                 try {
                     val tasks = load()
-                    _uiState.update { it.copy(remote = TasksLoad.Loaded(tasks)) }
+                    clearMutationFailure()
+                    _uiState.update { it.copy(remote = TasksLoad.Loaded(tasks), loadFailureCause = null) }
                     publishAttention(tasks)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     Log.d(TAG, "Failed to refresh tasks", e)
+                    recordMutationFailure(e) { refresh(load) }
                     _events.send(TasksUiEvent.RefreshFailed(safeMessage(e)))
                 } finally {
                     _uiState.update { it.copy(refreshing = false) }
@@ -229,11 +257,13 @@ class TasksViewModel : ViewModel() {
                     }
                     publishAttention(tasks)
                 }
+                clearMutationFailure()
                 _events.send(TasksUiEvent.Created)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.d(TAG, "Failed to create task", e)
+                recordMutationFailure(e) { add(prompt, create) }
                 val safe = safeMessage(e)
                 _uiState.update {
                     it.copy(
@@ -258,12 +288,14 @@ class TasksViewModel : ViewModel() {
             _uiState.update { it.copy(busyTaskIds = it.busyTaskIds + task.id) }
             try {
                 val updated = handler(task, action)
+                clearMutationFailure()
                 onTaskUpdate(updated)
                 (_uiState.value.remote as? TasksLoad.Loaded)?.let { publishAttention(it.tasks) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.d(TAG, "Task action failed", e)
+                recordMutationFailure(e) { runAction(task, action, handler) }
                 _events.send(TasksUiEvent.ActionFailed(safeMessage(e)))
             } finally {
                 _uiState.update { it.copy(busyTaskIds = it.busyTaskIds - task.id) }
@@ -277,6 +309,20 @@ class TasksViewModel : ViewModel() {
     }
 
     private fun safeMessage(e: Exception): String? = e.safeUserMessage("").takeIf { it.isNotBlank() }
+
+    private fun recordMutationFailure(
+        e: Exception,
+        retryAction: () -> Unit,
+    ) {
+        val cause = classifyFailure(e)
+        lastFailureCause = cause
+        pendingRetryMutation = if (cause.retryable) retryAction else null
+    }
+
+    private fun clearMutationFailure() {
+        lastFailureCause = null
+        pendingRetryMutation = null
+    }
 
     companion object {
         private const val TAG = "DuaTasksScreen"
@@ -314,11 +360,13 @@ fun TasksRoute(
     onOpenTaskRequestHandled: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     val fallbackError = stringResource(R.string.tasks_load_error)
     val actionFailed by rememberUpdatedState(stringResource(R.string.tasks_action_failed))
     val addedMsg by rememberUpdatedState(stringResource(R.string.tasks_added))
     val refreshFailed by rememberUpdatedState(fallbackError)
+    val retryLabel by rememberUpdatedState(stringResource(R.string.action_retry))
     val currentLoad by rememberUpdatedState(load)
     val remoteEnabled = load != null
     LaunchedEffect(viewModel, signedOut, remoteEnabled, state.reloadToken) {
@@ -328,15 +376,46 @@ fun TasksRoute(
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                TasksUiEvent.Created -> snackbar.showSnackbar(addedMsg)
-                is TasksUiEvent.ActionFailed -> snackbar.showSnackbar(event.message ?: actionFailed)
-                is TasksUiEvent.RefreshFailed -> snackbar.showSnackbar(event.message ?: refreshFailed)
+                TasksUiEvent.Created -> {
+                    snackbar.showSnackbar(addedMsg)
+                }
+
+                is TasksUiEvent.ActionFailed -> {
+                    val causeText = viewModel.lastFailureCause?.let { context.getString(it.messageRes) }
+                    val message = formatFailureSnackbar(event.message, causeText ?: actionFailed)
+                    val canRetry = viewModel.canRetryLastMutation
+                    val result =
+                        snackbar.showSnackbar(
+                            message = message,
+                            actionLabel = if (canRetry) retryLabel else null,
+                            duration = SnackbarDuration.Long,
+                        )
+                    if (canRetry && result == SnackbarResult.ActionPerformed) {
+                        viewModel.retryLastMutation()
+                    }
+                }
+
+                is TasksUiEvent.RefreshFailed -> {
+                    val causeText = viewModel.lastFailureCause?.let { context.getString(it.messageRes) }
+                    val message = formatFailureSnackbar(event.message, causeText ?: refreshFailed)
+                    val canRetry = viewModel.canRetryLastMutation
+                    val result =
+                        snackbar.showSnackbar(
+                            message = message,
+                            actionLabel = if (canRetry) retryLabel else null,
+                            duration = SnackbarDuration.Long,
+                        )
+                    if (canRetry && result == SnackbarResult.ActionPerformed) {
+                        viewModel.retryLastMutation()
+                    }
+                }
             }
         }
     }
+    val loadFallback = state.loadFailureCause?.let { stringResource(it.messageRes) } ?: fallbackError
     val shown =
         when (val current = state.shown) {
-            is TasksLoad.Failed -> if (current.message.isBlank()) TasksLoad.Failed(fallbackError) else current
+            is TasksLoad.Failed -> if (current.message.isBlank()) TasksLoad.Failed(loadFallback) else current
             else -> current
         }
     DuaTasksScreen(

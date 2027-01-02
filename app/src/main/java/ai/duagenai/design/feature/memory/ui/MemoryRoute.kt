@@ -4,6 +4,7 @@ import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.R
 import ai.duagenai.design.core.data.MemoryRepository
 import ai.duagenai.design.core.model.MemoryItem
+import ai.duagenai.design.core.ui.formatFailureSnackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -59,6 +60,7 @@ fun MemoryRoute(
     val container = remember(context) { (context.applicationContext as? DuaGenAIApplication)?.containerOrNull }
     val aiAccess by (container?.aiAccess ?: remember { MutableStateFlow<Boolean?>(null) }).collectAsStateWithLifecycle()
     val markReadFailed = stringResource(R.string.memory_mark_read_failed)
+    val retryLabel = stringResource(R.string.action_retry)
     LaunchedEffect(repository) {
         if (repository != null) {
             viewModel.bind(repository)
@@ -81,11 +83,31 @@ fun MemoryRoute(
                 }
 
                 is MemoryUiEvent.ShowSnackbar -> {
+                    val isFailure = viewModel.consumeMutationFailureSnackbar()
+                    val canRetry = isFailure && viewModel.canRetryLastMutation
+                    val causeMessage =
+                        if (isFailure) viewModel.lastFailureCause?.let { context.getString(it.messageRes) } else null
+                    val message =
+                        if (isFailure) {
+                            formatFailureSnackbar(event.message, causeMessage ?: event.message)
+                        } else {
+                            event.message
+                        }
                     scope.launch {
-                        snackbarHostState.showSnackbar(
-                            message = event.message,
-                            duration = if (event.longDuration) SnackbarDuration.Long else SnackbarDuration.Short,
-                        )
+                        val result =
+                            snackbarHostState.showSnackbar(
+                                message = message,
+                                actionLabel = if (canRetry) retryLabel else null,
+                                duration =
+                                    if (event.longDuration || canRetry) {
+                                        SnackbarDuration.Long
+                                    } else {
+                                        SnackbarDuration.Short
+                                    },
+                            )
+                        if (canRetry && result == SnackbarResult.ActionPerformed) {
+                            viewModel.retryLastMutation()
+                        }
                     }
                 }
             }

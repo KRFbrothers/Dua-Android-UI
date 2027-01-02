@@ -12,6 +12,11 @@ import ai.duagenai.design.core.designsystem.TeamilyStroke
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.ArtifactPane
 import ai.duagenai.design.core.model.PagingState
+import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.network.HttpStatusException
+import ai.duagenai.design.core.network.LiveSocketException
+import ai.duagenai.design.core.network.TOKEN_LIMIT_CODE
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -84,6 +89,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import java.io.IOException
+import java.net.ConnectException
+import java.net.NoRouteToHostException
+import java.net.SocketException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 
 @Composable
 internal fun SpaceShell(
@@ -831,8 +842,271 @@ internal fun ScrollableCentered(content: @Composable () -> Unit) {
 }
 
 /**
- * The shared Space error state. Retry when [retryable] (the first load failed), Sign in otherwise, or
- * [SpaceOwnerOnlyState], the only one with a glyph, when [ownerOnly] is true.
+ * Structured failure categories shared across Space, Tasks, Memory, Chat, and Live Voice so every
+ * error surface explains why a request stopped and offers a valid next action.
+ */
+enum class FailureCategory {
+    Offline,
+    Timeout,
+    Auth,
+    Server,
+    AudioFocus,
+    SessionLimit,
+    Unknown,
+}
+
+/** Recommended user-initiated recovery action for a [FailureCause]. */
+enum class FailureRecoveryAction {
+    Retry,
+    SignIn,
+    CheckConnection,
+    Reconnect,
+    WaitOrUpgrade,
+    EndOtherAudio,
+}
+
+/**
+ * Classified failure metadata with a localized English [messageRes], recommended [recoveryAction],
+ * whether [retryable] is honest, and an optional safe server [detail].
+ */
+data class FailureCause(
+    val category: FailureCategory,
+    @StringRes val messageRes: Int,
+    val recoveryAction: FailureRecoveryAction,
+    val retryable: Boolean,
+    val detail: String? = null,
+)
+
+/** Builds a [FailureCause] for [category] with default copy, recovery action, and retryability. */
+fun failureCauseFor(
+    category: FailureCategory,
+    detail: String? = null,
+    retryable: Boolean? = null,
+): FailureCause =
+    when (category) {
+        FailureCategory.Offline -> {
+            FailureCause(
+                category = category,
+                messageRes = R.string.failure_cause_offline,
+                recoveryAction = FailureRecoveryAction.CheckConnection,
+                retryable = retryable ?: true,
+                detail = detail,
+            )
+        }
+
+        FailureCategory.Timeout -> {
+            FailureCause(
+                category = category,
+                messageRes = R.string.failure_cause_timeout,
+                recoveryAction = FailureRecoveryAction.Retry,
+                retryable = retryable ?: true,
+                detail = detail,
+            )
+        }
+
+        FailureCategory.Auth -> {
+            FailureCause(
+                category = category,
+                messageRes = R.string.failure_cause_auth,
+                recoveryAction = FailureRecoveryAction.SignIn,
+                retryable = retryable ?: false,
+                detail = detail,
+            )
+        }
+
+        FailureCategory.Server -> {
+            FailureCause(
+                category = category,
+                messageRes = R.string.failure_cause_server,
+                recoveryAction = FailureRecoveryAction.Retry,
+                retryable = retryable ?: true,
+                detail = detail,
+            )
+        }
+
+        FailureCategory.AudioFocus -> {
+            FailureCause(
+                category = category,
+                messageRes = R.string.failure_cause_audio_focus,
+                recoveryAction = FailureRecoveryAction.EndOtherAudio,
+                retryable = retryable ?: true,
+                detail = detail,
+            )
+        }
+
+        FailureCategory.SessionLimit -> {
+            FailureCause(
+                category = category,
+                messageRes = R.string.failure_cause_session_limit,
+                recoveryAction = FailureRecoveryAction.WaitOrUpgrade,
+                retryable = retryable ?: false,
+                detail = detail,
+            )
+        }
+
+        FailureCategory.Unknown -> {
+            FailureCause(
+                category = category,
+                messageRes = R.string.failure_cause_unknown,
+                recoveryAction = FailureRecoveryAction.Retry,
+                retryable = retryable ?: true,
+                detail = detail,
+            )
+        }
+    }
+
+/**
+ * Classifies [error] into a [FailureCause] without leaking raw exception messages or HTTP status
+ * numbers. Only curated [ApiError.userMessage] values are kept in [FailureCause.detail].
+ */
+fun classifyFailure(error: Throwable): FailureCause =
+    when (error) {
+        is ApiError -> {
+            val safeDetail = error.userMessage.trim().takeIf { it.isNotEmpty() }
+            val codeLower = error.code?.lowercase().orEmpty()
+            when {
+                error.code == TOKEN_LIMIT_CODE ||
+                    codeLower.contains("limit") ||
+                    codeLower.contains("quota") -> {
+                    failureCauseFor(FailureCategory.SessionLimit, detail = safeDetail, retryable = false)
+                }
+
+                error.timedOut || error.status == 408 || error.status == 504 -> {
+                    failureCauseFor(FailureCategory.Timeout, detail = safeDetail, retryable = error.retryable)
+                }
+
+                error.status == 401 || error.status == 403 -> {
+                    failureCauseFor(FailureCategory.Auth, detail = safeDetail, retryable = false)
+                }
+
+                error.status != null && (error.status >= 500 || error.status == 429) -> {
+                    failureCauseFor(FailureCategory.Server, detail = safeDetail, retryable = error.retryable)
+                }
+
+                error.status == null &&
+                    safeDetail?.contains("unexpected response", ignoreCase = true) == true -> {
+                    failureCauseFor(FailureCategory.Server, detail = safeDetail, retryable = error.retryable)
+                }
+
+                error.status == null -> {
+                    failureCauseFor(FailureCategory.Offline, detail = safeDetail, retryable = error.retryable)
+                }
+
+                else -> {
+                    classifyFailureMessage(safeDetail, retryable = error.retryable)
+                }
+            }
+        }
+
+        is HttpStatusException -> {
+            when (error.code) {
+                408, 504 -> failureCauseFor(FailureCategory.Timeout, retryable = true)
+                401, 403 -> failureCauseFor(FailureCategory.Auth, retryable = false)
+                429, in 500..599 -> failureCauseFor(FailureCategory.Server, retryable = true)
+                else -> failureCauseFor(FailureCategory.Unknown, retryable = false)
+            }
+        }
+
+        is SocketTimeoutException -> {
+            failureCauseFor(FailureCategory.Timeout, retryable = true)
+        }
+
+        is UnknownHostException,
+        is ConnectException,
+        is NoRouteToHostException,
+        is SocketException,
+        is LiveSocketException,
+        is IOException,
+        -> {
+            failureCauseFor(FailureCategory.Offline, retryable = true)
+        }
+
+        is SecurityException -> {
+            failureCauseFor(FailureCategory.Auth, retryable = false)
+        }
+
+        else -> {
+            val classified = classifyFailureMessage(error.message, retryable = true)
+            classified.copy(detail = null)
+        }
+    }
+
+/**
+ * Classifies a safe user-facing error [message] (for example from a repository's error state or
+ * [ai.duagenai.design.core.data.WriteResult.Failure]) into a [FailureCause].
+ */
+fun classifyFailureMessage(
+    message: String?,
+    retryable: Boolean = true,
+): FailureCause {
+    val clean = message?.trim()?.takeIf { it.isNotEmpty() }
+    val lower = clean?.lowercase().orEmpty()
+    val category =
+        when {
+            lower.contains("limit") ||
+                lower.contains("quota") ||
+                lower.contains("tomorrow") -> FailureCategory.SessionLimit
+
+            lower.contains("took too long") ||
+                lower.contains("timed out") ||
+                lower.contains("timeout") -> FailureCategory.Timeout
+
+            lower.contains("no connection") ||
+                lower.contains("offline") ||
+                lower.contains("internet") ||
+                lower.contains("network") -> FailureCategory.Offline
+
+            lower.contains("sign in") ||
+                lower.contains("sign-in") ||
+                lower.contains("unauthorized") ||
+                lower.contains("connector") ||
+                lower.contains("permission") ||
+                lower.contains("auth") -> FailureCategory.Auth
+
+            lower.contains("audio focus") ||
+                lower.contains("microphone") ||
+                lower.contains("another app") -> FailureCategory.AudioFocus
+
+            lower.contains("server") ||
+                lower.contains("unavailable") ||
+                lower.contains("busy") ||
+                lower.contains("too many requests") ||
+                lower.contains("unexpected response") -> FailureCategory.Server
+
+            !retryable -> FailureCategory.Auth
+
+            else -> FailureCategory.Unknown
+        }
+    val effectiveRetryable =
+        when (category) {
+            FailureCategory.Auth, FailureCategory.SessionLimit -> false
+            else -> retryable
+        }
+    return failureCauseFor(category = category, detail = clean, retryable = effectiveRetryable)
+}
+
+/** Returns the shared [DuaIcons] glyph for [category]. */
+fun failureGlyph(category: FailureCategory): ImageVector =
+    when (category) {
+        FailureCategory.Offline -> DuaIcons.WifiOff
+        FailureCategory.Timeout -> DuaIcons.Clock
+        FailureCategory.Auth -> DuaIcons.Lock
+        FailureCategory.Server -> DuaIcons.AlertCircle
+        FailureCategory.AudioFocus -> DuaIcons.MicOff
+        FailureCategory.SessionLimit -> DuaIcons.Clock
+        FailureCategory.Unknown -> DuaIcons.AlertCircle
+    }
+
+/** Prefers a safe non-blank [rawMessage], falling back to the categorized [causeMessage]. */
+fun formatFailureSnackbar(
+    rawMessage: String?,
+    causeMessage: String,
+): String = rawMessage?.trim()?.takeIf { it.isNotEmpty() } ?: causeMessage
+
+/**
+ * The shared Space error state. Shows the categorized failure cause and error glyph when
+ * [retryable] is true (the first load failed), Sign in or limit guidance otherwise, or
+ * [SpaceOwnerOnlyState] when [ownerOnly] is true.
  */
 @Composable
 internal fun SpaceErrorState(
@@ -842,32 +1116,74 @@ internal fun SpaceErrorState(
     retryable: Boolean = true,
     onSignIn: () -> Unit = {},
     ownerOnly: Boolean = false,
+    cause: FailureCause? = null,
+    errorMessage: String? = null,
     glyph: @Composable (Modifier) -> Unit,
 ) {
+    val liveModifier = modifier.semantics { liveRegion = LiveRegionMode.Polite }
     when {
         ownerOnly -> {
-            SpaceOwnerOnlyState(modifier = modifier.testTag("space_owner_only")) {
+            SpaceOwnerOnlyState(modifier = liveModifier.testTag("space_owner_only")) {
                 glyph(Modifier.size(28.dp))
             }
         }
 
         retryable -> {
+            val resolvedCause =
+                cause ?: errorMessage?.takeIf { it.isNotBlank() }?.let {
+                    classifyFailureMessage(it, retryable = true)
+                }
+            val bodyText =
+                resolvedCause?.detail?.takeIf { it.isNotBlank() }
+                    ?: resolvedCause?.let { stringResource(it.messageRes) }
+                    ?: stringResource(R.string.space_load_failed_body)
+            val iconVector = failureGlyph(resolvedCause?.category ?: FailureCategory.Unknown)
             DuaEmptyState(
                 title = title,
-                body = stringResource(R.string.space_load_failed_body),
-                modifier = modifier,
+                body = bodyText,
+                modifier = liveModifier,
+                icon = {
+                    Icon(
+                        imageVector = iconVector,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(28.dp),
+                    )
+                },
                 actionLabel = stringResource(R.string.action_retry),
                 onAction = onRetry,
             )
         }
 
         else -> {
+            val resolvedCause =
+                cause ?: errorMessage?.takeIf { it.isNotBlank() }?.let {
+                    classifyFailureMessage(it, retryable = false)
+                }
+            val isAuthOrDefault = resolvedCause == null || resolvedCause.category == FailureCategory.Auth
+            val iconVector = failureGlyph(resolvedCause?.category ?: FailureCategory.Auth)
             DuaEmptyState(
-                title = stringResource(R.string.space_signed_out_title),
-                body = stringResource(R.string.space_signed_out_body),
-                modifier = modifier,
-                actionLabel = stringResource(R.string.action_sign_in),
-                onAction = onSignIn,
+                title = if (isAuthOrDefault) stringResource(R.string.space_signed_out_title) else title,
+                body =
+                    if (isAuthOrDefault) {
+                        stringResource(R.string.space_signed_out_body)
+                    } else {
+                        resolvedCause.detail?.takeIf { it.isNotBlank() } ?: stringResource(resolvedCause.messageRes)
+                    },
+                modifier = liveModifier,
+                icon = {
+                    Icon(
+                        imageVector = iconVector,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(28.dp),
+                    )
+                },
+                actionLabel =
+                    stringResource(
+                        if (isAuthOrDefault) R.string.action_sign_in else R.string.action_retry,
+                    ),
+                onAction = if (isAuthOrDefault) onSignIn else onRetry,
             )
         }
     }

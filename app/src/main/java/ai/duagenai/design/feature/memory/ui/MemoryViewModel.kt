@@ -7,7 +7,9 @@ import ai.duagenai.design.core.data.WriteResult
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.model.MemoryListQuery
 import ai.duagenai.design.core.model.MemoryReorganizeResult
+import ai.duagenai.design.core.ui.FailureCause
 import ai.duagenai.design.core.ui.SharedMemory
+import ai.duagenai.design.core.ui.classifyFailureMessage
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -65,6 +67,37 @@ class MemoryViewModel(
     private var pendingRestore: MemoryItem? = null
     private var serverQueryJob: Job? = null
     private val pageEdits = Mutex()
+    private var pendingRetryMutation: (() -> Unit)? = null
+    private var pendingFailureSnackbar: Boolean = false
+
+    /** Categorized cause of the current [MemoryLoadState.Error], or null when not in error. */
+    val loadFailureCause: FailureCause?
+        get() =
+            (_uiState.value.loadState as? MemoryLoadState.Error)?.let { error ->
+                classifyFailureMessage(error.message, retryable = error.retryable)
+            }
+
+    /** Categorized cause of the last failed memory mutation, cleared on the next success. */
+    var lastFailureCause: FailureCause? = null
+        private set
+
+    /** True when the last failed mutation can be retried by an explicit user tap. */
+    val canRetryLastMutation: Boolean
+        get() = pendingRetryMutation != null
+
+    /** Consumes the pending failure-snackbar flag so [MemoryRoute] attaches Retry only to failures. */
+    fun consumeMutationFailureSnackbar(): Boolean {
+        val pending = pendingFailureSnackbar
+        pendingFailureSnackbar = false
+        return pending
+    }
+
+    /** Re-runs the last retryable failed mutation after an explicit user tap on Retry. */
+    fun retryLastMutation() {
+        val retry = pendingRetryMutation ?: return
+        pendingRetryMutation = null
+        retry()
+    }
 
     init {
         initialRepository?.let { bind(it) }
@@ -74,6 +107,7 @@ class MemoryViewModel(
         if (repository === bound) return
         bound = repository
         pendingRestore = null
+        clearMutationFailure()
         collectJob?.cancel()
         repository.setListQuery(listQueryOf(_uiState.value))
         collectJob =
@@ -177,6 +211,7 @@ class MemoryViewModel(
         viewModelScope.launch {
             val result = repo.markRead(id)
             if (result is WriteResult.Failure) {
+                recordMutationFailure(result.message) { markRead(id, failedMessage) }
                 _events.send(MemoryUiEvent.ShowSnackbar(failedMessage.ifEmpty { result.message }))
             }
         }
@@ -188,7 +223,10 @@ class MemoryViewModel(
         viewModelScope.launch {
             val result = repo.markAllRead()
             if (result is WriteResult.Failure) {
+                recordMutationFailure(result.message) { markAllRead(failedMessage) }
                 _events.send(MemoryUiEvent.ShowSnackbar(failedMessage.ifEmpty { result.message }))
+            } else {
+                clearMutationFailure()
             }
         }
     }
@@ -318,8 +356,11 @@ class MemoryViewModel(
             val (versions, result) = repo.versions(id)
             _uiState.update { it.copy(historyLoading = false, history = versions.orEmpty()) }
             if (result is WriteResult.Failure) {
+                recordMutationFailure(result.message) { openHistory(id) }
                 _events
                     .send(MemoryUiEvent.ShowSnackbar(result.message, longDuration = true))
+            } else {
+                clearMutationFailure()
             }
         }
     }
@@ -345,6 +386,7 @@ class MemoryViewModel(
         viewModelScope.launch {
             when (val result = repo.restoreVersion(id, versionId)) {
                 is WriteResult.Success -> {
+                    clearMutationFailure()
                     saved.set<String>(KEY_PAGE, null)
                     _uiState.update {
                         it.copy(restoring = false, openPageId = null, historyOpen = false, history = emptyList())
@@ -354,6 +396,7 @@ class MemoryViewModel(
 
                 is WriteResult.Failure -> {
                     _uiState.update { it.copy(restoring = false) }
+                    recordMutationFailure(result.message) { restoreVersion(id, versionId, restoredMessage) }
                     _events.send(MemoryUiEvent.ShowSnackbar(result.message, longDuration = true))
                 }
             }
@@ -377,6 +420,7 @@ class MemoryViewModel(
         viewModelScope.launch {
             when (val result = repo.updatePage(id, body = body, tags = tags, topic = topic)) {
                 is WriteResult.Success -> {
+                    clearMutationFailure()
                     saved.set<String>(KEY_PAGE, null)
                     _uiState.update { it.copy(openPageId = null, pageSaving = false) }
                     _events.send(MemoryUiEvent.ShowSnackbar(savedMessage))
@@ -386,6 +430,7 @@ class MemoryViewModel(
 
                 is WriteResult.Failure -> {
                     _uiState.update { it.copy(pageSaving = false) }
+                    recordMutationFailure(result.message) { savePage(id, body, tags, topic, savedMessage) }
                     _events.send(MemoryUiEvent.ShowSnackbar(result.message, longDuration = true))
                 }
             }
@@ -435,12 +480,14 @@ class MemoryViewModel(
                 }
             when (write) {
                 is WriteResult.Success -> {
+                    clearMutationFailure()
                     _events.send(MemoryUiEvent.ShowSnackbar(doneMessage(result ?: MemoryReorganizeResult())))
                     // Reorganize renames and assigns topics.
                     repo.loadTopics()
                 }
 
                 is WriteResult.Failure -> {
+                    recordMutationFailure(write.message) { reorganize(doneMessage) }
                     _events.send(MemoryUiEvent.ShowSnackbar(write.message, longDuration = true))
                 }
             }
@@ -553,6 +600,7 @@ class MemoryViewModel(
         viewModelScope.launch {
             when (val result = repo.delete(item.id)) {
                 is WriteResult.Success -> {
+                    clearMutationFailure()
                     pendingRestore = item
                     pendingUndoFailedMessage = undoFailedMessage
                     _events.send(MemoryUiEvent.Deleted(deletedMessage))
@@ -560,6 +608,7 @@ class MemoryViewModel(
                 }
 
                 is WriteResult.Failure -> {
+                    recordMutationFailure(result.message) { delete(item, deletedMessage, undoFailedMessage) }
                     _events.send(MemoryUiEvent.ShowSnackbar(result.message, longDuration = true))
                     repo.clearWriteError()
                 }
@@ -580,12 +629,16 @@ class MemoryViewModel(
         viewModelScope.launch {
             when (val result = repo.forget(item.id)) {
                 is WriteResult.Success -> {
+                    clearMutationFailure()
                     if (pendingRestore?.id == item.id) pendingRestore = null
                     _events.send(MemoryUiEvent.ShowSnackbar(forgottenMessage))
                     repo.loadTopics()
                 }
 
                 is WriteResult.Failure -> {
+                    recordMutationFailure(result.message.ifBlank { failedMessage }) {
+                        forget(item, forgottenMessage, failedMessage)
+                    }
                     _events
                         .send(MemoryUiEvent.ShowSnackbar(result.message.ifBlank { failedMessage }, longDuration = true))
                     repo.clearWriteError()
@@ -605,13 +658,37 @@ class MemoryViewModel(
         viewModelScope.launch {
             val restored = repo.restore(item)
             if (restored is WriteResult.Failure && failed.isNotEmpty()) {
+                recordMutationFailure(restored.message.ifBlank { failed }) {
+                    pendingRestore = item
+                    pendingUndoFailedMessage = failed
+                    undoDelete()
+                }
                 _events.send(MemoryUiEvent.ShowSnackbar(failed, longDuration = true))
+            } else if (restored is WriteResult.Success) {
+                clearMutationFailure()
             }
         }
     }
 
     fun showSnackbar(message: String) {
+        pendingFailureSnackbar = false
         _events.trySend(MemoryUiEvent.ShowSnackbar(message))
+    }
+
+    private fun recordMutationFailure(
+        message: String,
+        retryAction: (() -> Unit)?,
+    ) {
+        val cause = classifyFailureMessage(message)
+        lastFailureCause = cause
+        pendingRetryMutation = if (cause.retryable) retryAction else null
+        pendingFailureSnackbar = true
+    }
+
+    private fun clearMutationFailure() {
+        lastFailureCause = null
+        pendingRetryMutation = null
+        pendingFailureSnackbar = false
     }
 
     companion object {

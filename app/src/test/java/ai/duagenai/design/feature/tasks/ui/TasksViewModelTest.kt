@@ -5,6 +5,7 @@ import ai.duagenai.design.core.data.TaskAttention
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
 import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.ui.FailureCategory
 import ai.duagenai.design.core.ui.UiText
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
@@ -288,5 +289,61 @@ class TasksViewModelTest {
             advanceUntilIdle()
             assertEquals(1, vm.uiState.value.addSuccessToken)
             assertNull(vm.uiState.value.addError)
+        }
+
+    @Test
+    fun loadErrorRecordsCategorizedFailureCauseAndClearsOnRecovery() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            vm.sync(signedOut = false) { throw java.net.SocketTimeoutException("timed out") }
+            advanceUntilIdle()
+            assertEquals(
+                FailureCategory.Timeout,
+                vm.uiState.value.loadFailureCause
+                    ?.category,
+            )
+
+            vm.sync(signedOut = false) { listOf(task("a")) }
+            advanceUntilIdle()
+            assertNull(vm.uiState.value.loadFailureCause)
+        }
+
+    @Test
+    fun failedMutationExposesExplicitRetryOnlyForRetryableCauses() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            vm.sync(signedOut = false) { listOf(task("a")) }
+            advanceUntilIdle()
+
+            // Non-retryable 409 does not offer Retry.
+            vm.runAction(task("a"), DuaTaskAction.Cancel) { _, _ ->
+                throw ApiError(status = 409, retryable = false, userMessage = "Task already finished.")
+            }
+            advanceUntilIdle()
+            assertFalse(vm.canRetryLastMutation)
+
+            // Retryable 503 records Server cause and only retries on explicit retryLastMutation().
+            var attempts = 0
+            vm.runAction(task("a"), DuaTaskAction.Start) { t, _ ->
+                attempts += 1
+                if (attempts == 1) {
+                    throw ApiError(status = 503, retryable = true, userMessage = "Server busy.")
+                }
+                t.copy(state = DuaTaskState.Running)
+            }
+            advanceUntilIdle()
+            assertEquals(1, attempts)
+            assertEquals(FailureCategory.Server, vm.lastFailureCause?.category)
+            assertTrue(vm.canRetryLastMutation)
+
+            vm.retryLastMutation()
+            advanceUntilIdle()
+            assertEquals(2, attempts)
+            assertFalse(vm.canRetryLastMutation)
+            assertNull(vm.lastFailureCause)
+            assertEquals(
+                DuaTaskState.Running,
+                (vm.uiState.value.shown as TasksLoad.Loaded).tasks.first().state,
+            )
         }
 }
