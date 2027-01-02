@@ -75,6 +75,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -695,11 +696,18 @@ fun ChatScreen(
     // A new plan shows at the end of the thread, even when it was made from an older reply.
     val planning = uiState.planCards.any { it.phase == PlanCardPhase.Planning }
     LaunchedEffect(planning) { if (planning) followBottom = true }
+    // A chat opens on its end: the first frame with messages is already drawn there. A scroll could only start
+    // after the oldest messages were on the screen.
+    var openedAtEnd by remember(chatId) { mutableStateOf(false) }
+    if (!openedAtEnd && messages.isNotEmpty() && followBottom && highlightText.isNullOrBlank()) {
+        SideEffect { listState.requestScrollToItem(rows - 1, SCROLL_TO_END_PX.toInt()) }
+    }
     // A plan card also grows in place, when its steps arrive.
     LaunchedEffect(rows, errorText, agentTyping, uiState.replySuggestions, uiState.agentSuggestion, uiState.planCards) {
         if (rows > 0 && followBottom && highlightText.isNullOrBlank()) {
-            listState.animateScrollToItem(rows - 1)
+            if (openedAtEnd) listState.animateScrollToItem(rows - 1)
             listState.scrollBy(SCROLL_TO_END_PX)
+            if (messages.isNotEmpty()) openedAtEnd = true
         }
     }
     LaunchedEffect(focusedMatchIndex, messages.size) {

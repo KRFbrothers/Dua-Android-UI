@@ -66,7 +66,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import dev.chrisbanes.haze.hazeSource
@@ -127,10 +126,9 @@ fun ComputersScreen(
                     text = stringResource(R.string.dua_bar_computers),
                     style = DuaGenAITextStyles.innerTitle,
                     color = scheme.onBackground,
-                    textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).semantics { heading() },
+                    modifier = Modifier.weight(1f).padding(start = space.xs).semantics { heading() },
                 )
                 DuaIconButton(
                     onClick = onCheckAgain,

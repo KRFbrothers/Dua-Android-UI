@@ -17,6 +17,7 @@ import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.DuaLoadingIndicator
 import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.replyAsPlainText
+import ai.duagenai.design.core.ui.taskErrorText
 import android.content.ClipData
 import android.content.Intent
 import androidx.activity.compose.BackHandler
@@ -135,7 +136,7 @@ internal fun TaskPage(
                             if (task.didNotFinish() && !task.error.isNullOrBlank() &&
                                 stoppedAt !in task.steps.indices
                             ) {
-                                TaskErrorCard(task.error)
+                                TaskErrorCard(taskErrorText(task.error))
                             }
                             if (task.steps.isNotEmpty()) TaskSteps(task)
                             if (task.result.isNotBlank()) TaskResultCard(task)
@@ -423,10 +424,12 @@ private fun TaskSteps(task: DuaTask) {
                 isLast = index == last,
                 output = output,
                 error =
-                    task.error
-                        .orEmpty()
-                        .takeIf { task.didNotFinish() && index == task.stepStates.indexOf(DuaTaskStepState.Failed) }
-                        .orEmpty(),
+                    taskErrorText(
+                        task.error
+                            .orEmpty()
+                            .takeIf { task.didNotFinish() && index == task.stepStates.indexOf(DuaTaskStepState.Failed) }
+                            .orEmpty(),
+                    ),
             )
         }
     }

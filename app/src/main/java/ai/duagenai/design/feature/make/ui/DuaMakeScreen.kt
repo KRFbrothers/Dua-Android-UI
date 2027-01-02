@@ -12,6 +12,7 @@ import ai.duagenai.design.core.ui.ListLoad
 import ai.duagenai.design.core.ui.ListLoadStatus
 import ai.duagenai.design.core.ui.MakeTemplate
 import ai.duagenai.design.core.ui.MakeTemplates
+import ai.duagenai.design.core.ui.pastGutter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -119,7 +120,11 @@ fun DuaMakeScreen(
                     )
                 }
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    LazyRow(
+                        modifier = Modifier.pastGutter(16.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
                         items(MakeTemplates, key = { it.id }) { template ->
                             TemplateCard(template, onClick = { onTemplate(template) })
                         }

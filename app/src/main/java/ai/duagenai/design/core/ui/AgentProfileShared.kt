@@ -69,7 +69,7 @@ class MainChatChrome(
 /** Set around the chat that is the main screen; null in every chat opened on top of it. */
 val LocalMainChatChrome = staticCompositionLocalOf<MainChatChrome?> { null }
 
-/** An agent's face: its saved [avatar], the Dua mark for Dua AI while it has none, else the look made from its id. */
+/** An agent's face: always the Dua mark for Dua AI, else its saved [avatar] or the look made from its id. */
 @Composable
 fun AgentAvatar(
     agentId: String,
@@ -78,7 +78,7 @@ fun AgentAvatar(
     contentDescription: String?,
     modifier: Modifier = Modifier,
 ) {
-    if (avatar == null && isOfficialAgentThread(agentId)) {
+    if (isOfficialAgentThread(agentId)) {
         DuaMark(size = size, contentDescription = contentDescription, modifier = modifier)
     } else {
         DuaAvatar(
