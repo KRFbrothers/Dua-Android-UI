@@ -217,10 +217,12 @@ jobs:
         run: ktlint "app/src/**/*.kt" "**/*.kts"
 
   pr-checks-gate:
-    name: PR checks gate
+    # GitHub counts a skipped required check as passed. On a title/description edit this
+    # job is skipped, so it must not carry the required name while the real run is going.
+    name: ${{ (github.event.action != 'edited' || github.event.changes.base != null) && 'PR checks gate' || 'PR checks gate (title edit)' }}
     needs: [changes, unit-tests, r8-release, kotlin-style]
     # Run even when check jobs are skipped (no app or build file) or fail, but stay
-    # skipped on title/description edits so prior check statuses are preserved.
+    # skipped on title/description edits: the run of the last push decides.
     if: always() && (github.event.action != 'edited' || github.event.changes.base != null)
     runs-on: ubuntu-latest
     timeout-minutes: 5

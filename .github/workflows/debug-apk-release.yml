@@ -507,9 +507,35 @@ jobs:
           update over it. Neither is a Play Store release build.
           EOF
 
-          gh release create "$TAG" "$ASSET" "$PERF_ASSET" "$PERF_MAPPING_ASSET" SHA256SUMS.txt \
-            --target "$FULL_SHA" \
-            --title "Debug APK ${SHORT_SHA} (run #${GITHUB_RUN_NUMBER})" \
-            --notes-file release-notes.md
+          # GitHub sometimes answers 500 or lets an upload hang (HTTP 408), so try up to
+          # 3 times. A normal upload takes under 20 s. gh uploads to a draft and publishes
+          # it last, so a release that is no longer a draft is complete.
+          published=false
+          for attempt in 1 2 3; do
+            if timeout 180 gh release create "$TAG" "$ASSET" "$PERF_ASSET" "$PERF_MAPPING_ASSET" SHA256SUMS.txt \
+              --target "$FULL_SHA" \
+              --title "Debug APK ${SHORT_SHA} (run #${GITHUB_RUN_NUMBER})" \
+              --notes-file release-notes.md; then
+              published=true
+              break
+            fi
+            echo "::warning::Publishing $TAG failed (attempt ${attempt} of 3)."
+            is_draft="$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null || true)"
+            if [ "$is_draft" = "false" ]; then
+              published=true
+              break
+            fi
+            # Only this step's own unfinished draft: the tag had no release when it began.
+            if [ "$is_draft" = "true" ]; then
+              gh release delete "$TAG" --yes || true
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              sleep $((attempt * 15))
+            fi
+          done
+          if [ "$published" != "true" ]; then
+            echo "::error::Could not publish $TAG after 3 attempts."
+            exit 1
+          fi
 
           echo "Published: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${TAG}"

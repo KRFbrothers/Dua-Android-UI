@@ -21,7 +21,9 @@ concurrency:
 
 jobs:
   claims:
-    name: AGENTS.md claims
+    # GitHub counts a skipped required check as passed. On a title/description edit this
+    # job is skipped, so it must not carry the required name while the real run is going.
+    name: ${{ (github.event.action != 'edited' || github.event.changes.base != null) && 'AGENTS.md claims' || 'AGENTS.md claims (title edit)' }}
     # Title/description edits are also `edited`; only re-run on base branch change.
     if: github.event.action != 'edited' || github.event.changes.base != null
     runs-on: ubuntu-latest
@@ -40,7 +42,8 @@ jobs:
         run: node scripts/check-agents-md.mjs --verbose
 
   secret-scan:
-    name: Secret scan
+    # Not the required name on a title edit, for the same reason as above.
+    name: ${{ (github.event.action != 'edited' || github.event.changes.base != null) && 'Secret scan' || 'Secret scan (title edit)' }}
     # Title/description edits are also `edited`; only re-run on base branch change.
     if: github.event.action != 'edited' || github.event.changes.base != null
     runs-on: ubuntu-latest
