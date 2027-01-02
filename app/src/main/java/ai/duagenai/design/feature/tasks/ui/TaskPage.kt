@@ -494,7 +494,11 @@ private fun TaskStep(
     val scheme = MaterialTheme.colorScheme
     val dot = sizes.iconXl
     var open by rememberSaveable(index) { mutableStateOf(false) }
-    val opensText = output.isNotBlank()
+    val hasText = output.isNotBlank()
+    val preview = remember(output) { replyAsPlainText(output).replace(blankRuns, " ").trim() }
+    var previewCut by remember(output) { mutableStateOf(false) }
+    // Only a step with more than its preview opens: cut text, or line breaks, marks or a link the preview leaves out.
+    val opensText = hasText && (open || previewCut || preview != output.trim())
     val label = stringResource(taskStepLabel(state, working))
     val tapLabel = stringResource(if (open) R.string.tasks_step_less else R.string.tasks_step_more)
     val quiet = !working && (state == DuaTaskStepState.Pending || state == DuaTaskStepState.Skipped)
@@ -538,21 +542,21 @@ private fun TaskStep(
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
                     // The label is heard where it is not written: a dot alone says it to the eye only.
-                    val saysState = error.isNotBlank() || opensText
+                    val saysState = error.isNotBlank() || hasText
                     Text(
                         title,
                         style = if (quiet) DuaGenAITextStyles.chatRowTitle else DuaGenAITextStyles.heroTitle,
                         color = if (quiet) scheme.onSurfaceVariant else scheme.onSurface,
                         modifier = if (saysState) Modifier.semantics { stateDescription = label } else Modifier,
                     )
-                    if (opensText && !open) {
-                        val preview = remember(output) { replyAsPlainText(output).replace(blankRuns, " ") }
+                    if (hasText && !open) {
                         Text(
                             preview,
                             style = DuaGenAITextStyles.supportingText,
                             color = scheme.onSurfaceVariant,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
+                            onTextLayout = { previewCut = it.hasVisualOverflow },
                         )
                     } else if (!saysState) {
                         Text(

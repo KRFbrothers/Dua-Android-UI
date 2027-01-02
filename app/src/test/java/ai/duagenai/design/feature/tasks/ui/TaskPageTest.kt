@@ -7,6 +7,8 @@ import ai.duagenai.design.core.model.DuaTaskStepState
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -19,6 +21,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** A task on its own page: its steps on one line, what each found, and what Dua wrote. */
 @RunWith(AndroidJUnit4::class)
@@ -38,6 +41,11 @@ class TaskPageTest {
 
     private fun tap(tag: String) {
         compose.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+    }
+
+    private fun back() {
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()
     }
 
@@ -93,11 +101,60 @@ class TaskPageTest {
 
     @Test
     fun backClosesThePageAndNotTheList() {
-        open(finished)
-        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        val now = System.currentTimeMillis()
+        val waiting = DuaTask(id = "q", title = "Plan the trip", state = DuaTaskState.Queued, createdAtMs = now)
+        var left = 0
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                DuaTasksRoute(load = { listOf(waiting) }, onBack = { left++ })
+            }
+        }
         compose.waitForIdle()
+        tap("task_row_q")
+        compose.onNodeWithTag("task_detail_view_sheet").assertExists()
+        back()
+        assertEquals(0, left)
         compose.onNodeWithTag("task_detail_view_sheet").assertDoesNotExist()
         compose.onNodeWithTag("tasks_screen_title").assertExists()
+    }
+
+    /** Opened from Everything, Global search or a channel, so Back goes there and not to All tasks. */
+    @Test
+    fun backFromATaskAnotherScreenOpenedLeavesAllTasks() {
+        var left = 0
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                DuaTasksRoute(load = { listOf(finished) }, openTaskRequest = finished.id, onBack = { left++ })
+            }
+        }
+        compose.waitForIdle()
+        back()
+        assertEquals(1, left)
+        // The page stays until the screen is gone, so the list never shows.
+        compose.onNodeWithTag("task_detail_view_sheet").assertExists()
+    }
+
+    @Test
+    fun aStepThatAlreadyShowsAllItWroteHasNothingToOpen() {
+        open(finished)
+        tap("task_view_earlier_steps")
+        compose.onNodeWithTag("task_view_step_1").assertTextEquals("Check the research", "All good.")
+        compose.onNodeWithTag("task_view_step_1").assertHasNoClickAction()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun aStepWhosePreviewIsCutOpens() {
+        val long = List(60) { "word" }.joinToString(" ")
+        open(finished.copy(stepOutputs = listOf(long, "All good.", "Day one: the **old** city.")))
+        tap("task_view_earlier_steps")
+        compose.onNodeWithTag("task_view_step_0").assertHasClickAction()
+        compose.onNodeWithTag("task_view_step_1").assertHasNoClickAction()
+        tap("task_view_step_0")
+        compose.onNodeWithTag("task_view_step_text_0").assertExists()
+        // Still there to close it again.
+        tap("task_view_step_0")
+        compose.onNodeWithTag("task_view_step_text_0").assertDoesNotExist()
     }
 
     @Test
