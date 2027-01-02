@@ -723,12 +723,40 @@ claim("1", "pr-checks.yml and agents-md-check.yml isolate non-base PR edits in c
     actual: problems.length === 0 ? "all present" : problems.join("; "),
   };
 });
+// GitHub counts a skipped required check as passed, so a required job may carry its
+// required name only when it really runs, never on a title or description edit.
+function hasRequiredJobName(src, name) {
+  return src.includes(
+    `    name: \${{ (github.event.action != 'edited' || github.event.changes.base != null) && '${name}' || '${name} (title edit)' }}`,
+  );
+}
+claim("1", "a title edit never reports a skipped check under a required name", () => {
+  const prChecks = read(".github/workflows/pr-checks.yml");
+  const agentsCheck = read(".github/workflows/agents-md-check.yml");
+  const missing = [
+    [prChecks, "PR checks gate"],
+    [agentsCheck, "AGENTS.md claims"],
+    [agentsCheck, "Secret scan"],
+  ].filter(([src, name]) => !hasRequiredJobName(src, name)).map(([, name]) => name);
+  return {
+    ok: missing.length === 0,
+    expected: "the 3 required jobs use another name on a title or description edit",
+    actual: missing.length === 0 ? "holds" : `plain name: ${missing.join(", ")}`,
+  };
+});
+claim("3", "debug-apk-release.yml tries to publish up to 3 times and removes only its own draft", () => {
+  const src = read(".github/workflows/debug-apk-release.yml");
+  const ok = src.includes("for attempt in 1 2 3; do") && src.includes("timeout 180 gh release create")
+    && /if \[ "\$is_draft" = "true" \]; then\s+gh release delete "\$TAG" --yes/.test(src)
+    && src.includes('if [ "$published" != "true" ]; then');
+  return { ok, expected: "3 bounded attempts, draft-only delete, and a failure at the end", actual: ok ? "present" : "missing" };
+});
 claim("1", "pr-checks.yml omits paths-ignore and defines PR checks gate", () => {
   const src = read(".github/workflows/pr-checks.yml");
   const code = src.split("\n").filter((l) => !/^\s*#/.test(l)).join("\n");
   const noPathsIgnore = !/^\s*paths-ignore:/m.test(code);
   const hasFilter = /^\s*changes:\s*$/m.test(code) && code.includes("run_gradle");
-  const hasGate = /^\s*name:\s*PR checks gate\s*$/m.test(code);
+  const hasGate = hasRequiredJobName(code, "PR checks gate");
   return {
     ok: noPathsIgnore && hasFilter && hasGate,
     expected: "no paths-ignore, changes path-filter job, and PR checks gate job",
@@ -1335,8 +1363,8 @@ claim("3", "AGENTS.md documents standalone ktlint, .githooks, Secret scan, Kotli
   const requiredInRepo = [
     ["pr-checks.yml ktlint command", prChecks.includes(ktlintCmd)],
     ["pr-checks.yml Kotlin style job", /^\s+name:\s*Kotlin style\s*$/m.test(prChecks)],
-    ["pr-checks.yml PR checks gate job", /^\s+name:\s*PR checks gate\s*$/m.test(prChecks)],
-    ["agents-md-check.yml Secret scan job", /^\s+name:\s*Secret scan\s*$/m.test(agentsCheck)],
+    ["pr-checks.yml PR checks gate job", hasRequiredJobName(prChecks, "PR checks gate")],
+    ["agents-md-check.yml Secret scan job", hasRequiredJobName(agentsCheck, "Secret scan")],
     [".githooks/pre-commit opt-in command", preCommit.includes(hooksCmd)],
   ];
   const repoMissing = requiredInRepo.filter(([, present]) => !present).map(([label]) => label);
@@ -1379,8 +1407,8 @@ claim("3", "README.md CI summary matches workflow jobs and release outputs witho
   const repoChecks = [
     ["pr-checks.yml changes job", /^\s{2}changes:\s*$/m.test(prChecks)],
     ["pr-checks.yml kotlin-style job", /^\s{2}kotlin-style:\s*$/m.test(prChecks)],
-    ["pr-checks.yml PR checks gate", /^\s+name:\s*PR checks gate\s*$/m.test(prChecks)],
-    ["agents-md-check.yml Secret scan", /^\s+name:\s*Secret scan\s*$/m.test(agentsCheck)],
+    ["pr-checks.yml PR checks gate", hasRequiredJobName(prChecks, "PR checks gate")],
+    ["agents-md-check.yml Secret scan", hasRequiredJobName(agentsCheck, "Secret scan")],
     ["debug-apk-release.yml test job", /^\s{2}test:\s*$/m.test(releaseWf)],
     ["debug-apk-release.yml assemblePerf", releaseWf.includes(":app:assemblePerf")],
     ["debug-apk-release.yml SHA256SUMS.txt", releaseWf.includes("SHA256SUMS.txt")],
