@@ -233,7 +233,7 @@ internal fun EverythingHubScreen(
             if (tasksLoad == HubTasksLoad.SignedOut) {
                 Surface(
                     shape = TeamilyShapes.card,
-                    color = palette.bgSurface,
+                    color = palette.cardFill,
                     border = BorderStroke(sizes.strokeThin, palette.border),
                     modifier =
                         Modifier
@@ -442,7 +442,7 @@ internal fun EverythingHubScreen(
             // Agents card (.settings-group)
             Surface(
                 shape = TeamilyShapes.card,
-                color = palette.bgSurface,
+                color = palette.cardFill,
                 border = BorderStroke(sizes.strokeThin, palette.border),
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -641,7 +641,7 @@ private fun EverythingHubTaskRow(
             if (!detail.isNullOrBlank()) {
                 Surface(
                     shape = TeamilyShapes.md,
-                    color = palette.bgSurface,
+                    color = palette.cardFill,
                     border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, palette.border),
                     modifier =
                         Modifier
@@ -676,7 +676,7 @@ private fun EverythingHubArtifactCard(
     ) {
         Surface(
             shape = TeamilyShapes.md,
-            color = palette.bgSurface,
+            color = palette.cardFill,
             border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, palette.borderStrong),
             modifier =
                 Modifier
