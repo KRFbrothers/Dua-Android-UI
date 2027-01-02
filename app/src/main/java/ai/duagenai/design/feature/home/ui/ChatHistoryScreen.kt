@@ -22,6 +22,7 @@ import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.fadeUnderTopRow
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -357,11 +358,17 @@ private fun HistoryRow(
     val spacing = LocalDuaGenAISpacing.current
     val scheme = MaterialTheme.colorScheme
     val failed = item.id in LocalFailedChatIds.current
+    val failedLabel = stringResource(R.string.chat_history_failed_label)
     val title = remember(item, agent) { historyRowTitle(item, agent) }
     val time = remember(item.lastMessageAt) { formatChatTime(item.lastMessageAt) }
     val end = if (item.pinned) stringResource(R.string.home_filter_pinned) else time
     // The face alone does not name the agent, so TalkBack hears it.
-    val rowCd = stringResource(R.string.chat_history_row_cd, title, agent?.name.orEmpty(), end)
+    val rowCd =
+        if (failed) {
+            stringResource(R.string.chat_history_row_failed_cd, title, agent?.name.orEmpty(), end, failedLabel)
+        } else {
+            stringResource(R.string.chat_history_row_cd, title, agent?.name.orEmpty(), end)
+        }
     var menuOpen by remember { mutableStateOf(false) }
     Box {
         ChatPressRow(
@@ -378,14 +385,36 @@ private fun HistoryRow(
                 contentDescription = null,
             )
             Spacer(Modifier.width(spacing.s12))
-            Text(
-                text = title,
-                style = DuaGenAITextStyles.chatRowTitle,
-                color = if (failed) scheme.error else scheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = DuaGenAITextStyles.chatRowTitle,
+                    color = if (failed) scheme.error else scheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (failed) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                        modifier = Modifier.padding(top = spacing.xxs).testTag("chat_history_failed_${item.id}"),
+                    ) {
+                        Icon(
+                            imageVector = DuaIcons.AlertCircle,
+                            contentDescription = null,
+                            tint = scheme.error,
+                            modifier = Modifier.size(sizes.avatarBadge),
+                        )
+                        Text(
+                            text = failedLabel,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = scheme.error,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
             Spacer(Modifier.width(spacing.s12))
             if (item.pinned) {
                 Icon(

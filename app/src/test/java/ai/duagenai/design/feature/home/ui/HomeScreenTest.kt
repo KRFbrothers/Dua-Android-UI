@@ -2,17 +2,20 @@ package ai.duagenai.design.feature.home.ui
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.common.DuaFeatures
+import ai.duagenai.design.core.common.LocalFailedChatIds
 import ai.duagenai.design.core.common.artifactTime
 import ai.duagenai.design.core.common.chatPreviewText
 import ai.duagenai.design.core.common.formatChatMarkdown
 import ai.duagenai.design.core.common.formatChatTime
 import ai.duagenai.design.core.data.ConversationsUiState
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.HomeTab
 import android.content.Intent
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -652,5 +655,39 @@ class HomeScreenTest {
                 .top.value,
             0.5f,
         )
+    }
+
+    @Test
+    fun `failed chat in ChatHistoryScreen shows failed indicator and TalkBack status`() {
+        val failedItem =
+            ConversationItem(
+                id = "c-failed",
+                title = "Broken reply",
+                agentId = "writer-agent",
+                lastMessagePreview = "Hello",
+            )
+        val okItem =
+            ConversationItem(
+                id = "c-ok",
+                title = "Healthy reply",
+                agentId = "writer-agent",
+                lastMessagePreview = "Done",
+            )
+        val agent = AgentItem(id = "writer-agent", name = "Writer", description = "Writes")
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                CompositionLocalProvider(LocalFailedChatIds provides setOf("c-failed")) {
+                    ChatHistoryScreen(
+                        conversationsState = ConversationsUiState.Loaded(listOf(failedItem, okItem)),
+                        agents = listOf(agent),
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("chat_history_failed_c-failed", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("chat_history_failed_c-ok", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Failed", substring = true).assertIsDisplayed()
     }
 }

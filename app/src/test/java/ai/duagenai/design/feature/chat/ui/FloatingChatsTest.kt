@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.chat.ui
 
+import ai.duagenai.design.R
 import ai.duagenai.design.core.data.AgentActionResult
 import ai.duagenai.design.core.data.AgentSuggestion
 import ai.duagenai.design.core.data.ChatDataSource
@@ -12,6 +13,7 @@ import ai.duagenai.design.core.data.PendingAgentApproval
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.SavedMessage
+import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.feature.home.ui.HomeMode
 import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.nav.DuaNavKey
@@ -100,6 +102,21 @@ class FloatingChatsTest {
             .assertWidthIsAtLeast(48.dp)
             .performClick()
         compose.onNodeWithTag("floating_chat_card").assertIsDisplayed()
+    }
+
+    @Test
+    fun `each floating chat status maps to a distinct tab icon and compact label`() {
+        val icons = FloatingChatStatus.entries.map { it.tabIcon() }
+        assertEquals(icons.size, icons.distinct().size)
+        assertEquals(DuaIcons.RefreshCw, FloatingChatStatus.Working.tabIcon())
+        assertEquals(DuaIcons.Bell, FloatingChatStatus.NeedsYou.tabIcon())
+        assertEquals(DuaIcons.CheckCircle2, FloatingChatStatus.Ready.tabIcon())
+        assertEquals(DuaIcons.AlertCircle, FloatingChatStatus.Failed.tabIcon())
+
+        assertEquals(R.string.floating_chat_working, FloatingChatStatus.Working.tabLabelRes())
+        assertEquals(R.string.floating_chat_needs_you, FloatingChatStatus.NeedsYou.tabLabelRes())
+        assertEquals(R.string.floating_chat_tab_ready, FloatingChatStatus.Ready.tabLabelRes())
+        assertEquals(R.string.floating_chat_tab_failed, FloatingChatStatus.Failed.tabLabelRes())
     }
 
     @Test

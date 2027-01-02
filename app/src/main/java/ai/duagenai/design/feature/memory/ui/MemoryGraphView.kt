@@ -5,6 +5,7 @@ import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.ui.DuaIcons
@@ -17,12 +18,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -70,7 +74,7 @@ private const val GRAPH_ZOOM_MAX = 2.6f
 private const val GRAPH_ZOOM_STEP = 1.25f
 
 /** One dot with its name: the whole box opens the page, and the dot's centre sits this far down it. */
-private val GraphNodeHeight = 52.dp
+private val GraphNodeHeight = 68.dp
 private val GraphDotCentre = 20.dp
 private val GraphDot = 10.dp
 
@@ -101,7 +105,7 @@ internal fun MemoryGraphView(
                 }
             }
         }
-    val colors = graphColors(graph.nodes)
+    val (legend, colors) = graphTopicColors(graph.nodes)
     var zoom by rememberSaveable { mutableFloatStateOf(1f) }
 
     fun zoomTo(value: Float) {
@@ -123,6 +127,12 @@ internal fun MemoryGraphView(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(vertical = spacing.smd),
         )
+        if (legend.isNotEmpty()) {
+            MemoryGraphLegend(
+                topics = legend,
+                modifier = Modifier.padding(bottom = spacing.smd),
+            )
+        }
         Box(
             modifier =
                 Modifier
@@ -192,15 +202,79 @@ internal fun MemoryGraphView(
 
 /** One colour a topic, in order, and the outline grey for a page that has none. */
 @Composable
-private fun graphColors(nodes: List<MemoryItem>): List<Color> {
+private fun graphTopicColors(nodes: List<MemoryItem>): Pair<List<Pair<String, Color>>, List<Color>> {
     val palette = teamilyPalette()
     val none = MaterialTheme.colorScheme.outline
     val topicColors =
         listOf(palette.accentText, palette.memoryTileProfile, palette.memoryTileActions, palette.tileViolet)
     return remember(nodes, topicColors, none) {
-        val topics = nodes.map { it.topic.lowercase() }.filter { it.isNotBlank() }.distinct()
-        nodes.map { node ->
-            if (node.topic.isBlank()) none else topicColors[topics.indexOf(node.topic.lowercase()) % topicColors.size]
+        val topics = LinkedHashMap<String, String>()
+        nodes.forEach { node ->
+            val trimmed = node.topic.trim()
+            if (trimmed.isNotBlank()) {
+                topics.putIfAbsent(trimmed.lowercase(), trimmed)
+            }
+        }
+        val keys = topics.keys.toList()
+        val legend =
+            keys.mapIndexed { index, key ->
+                topics.getValue(key) to topicColors[index % topicColors.size]
+            }
+        val nodeColors =
+            nodes.map { node ->
+                val key = node.topic.trim().lowercase()
+                if (key.isBlank()) none else topicColors[keys.indexOf(key) % topicColors.size]
+            }
+        legend to nodeColors
+    }
+}
+
+@Composable
+private fun MemoryGraphLegend(
+    topics: List<Pair<String, Color>>,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val legendCd = stringResource(R.string.memory_graph_legend_cd)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(spacing.smd),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .semantics { contentDescription = legendCd }
+                .testTag("memory_graph_legend"),
+    ) {
+        topics.forEach { (topic, color) ->
+            Surface(
+                shape = TeamilyShapes.capsule,
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(sizes.strokeThin, teamilyPalette().border),
+                modifier = Modifier.semantics(mergeDescendants = true) {},
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                    modifier = Modifier.padding(horizontal = spacing.smd, vertical = spacing.xs),
+                ) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(spacing.smd)
+                                .clip(CircleShape)
+                                .background(color),
+                    )
+                    Text(
+                        text = topic,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
     }
 }
@@ -217,13 +291,19 @@ private fun MemoryGraphNode(
     val canvas = teamilyPalette().memoryCanvas
     val ring = MaterialTheme.colorScheme.onSurface
     val title = node.title.ifBlank { node.text }
-    val cd = pluralStringResource(R.plurals.memory_graph_node_cd, connections, title, connections)
+    val topic = node.topic.trim()
+    val cd =
+        if (topic.isNotBlank()) {
+            pluralStringResource(R.plurals.memory_graph_node_topic_cd, connections, title, topic, connections)
+        } else {
+            pluralStringResource(R.plurals.memory_graph_node_cd, connections, title, connections)
+        }
     var focused by remember(node.id) { mutableStateOf(false) }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier =
             modifier
-                .height(GraphNodeHeight)
+                .heightIn(min = GraphNodeHeight)
                 .onFocusChanged { focused = it.isFocused }
                 .clickable(role = Role.Button, onClick = onOpen)
                 .semantics { contentDescription = cd }
@@ -258,6 +338,21 @@ private fun MemoryGraphNode(
                     .background(canvas)
                     .padding(horizontal = spacing.xs),
         )
+        if (topic.isNotBlank()) {
+            Text(
+                text = topic,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier =
+                    Modifier
+                        .clip(MaterialTheme.shapes.extraSmall)
+                        .background(canvas)
+                        .padding(horizontal = spacing.xs),
+            )
+        }
     }
 }
 

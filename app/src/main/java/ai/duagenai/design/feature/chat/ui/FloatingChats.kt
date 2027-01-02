@@ -14,6 +14,7 @@ import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.ChatMarkdown
 import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.touchTarget48
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -27,14 +28,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material3.Icon
@@ -62,6 +63,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
@@ -70,7 +72,6 @@ import androidx.compose.ui.unit.dp
 
 private val CardWidth = 168.dp
 private val CardHeight = 240.dp
-private val TabWidth = 32.dp
 
 /** The card draws the chat itself, this much smaller. */
 private const val MINIATURE_SCALE = 0.6f
@@ -157,6 +158,23 @@ private fun FloatingChatStatus.label(): String =
             FloatingChatStatus.Ready -> R.string.floating_chat_ready
         },
     )
+
+internal fun FloatingChatStatus.tabIcon(): ImageVector =
+    when (this) {
+        FloatingChatStatus.Working -> DuaIcons.RefreshCw
+        FloatingChatStatus.NeedsYou -> DuaIcons.Bell
+        FloatingChatStatus.Ready -> DuaIcons.CheckCircle2
+        FloatingChatStatus.Failed -> DuaIcons.AlertCircle
+    }
+
+@StringRes
+internal fun FloatingChatStatus.tabLabelRes(): Int =
+    when (this) {
+        FloatingChatStatus.Working -> R.string.floating_chat_working
+        FloatingChatStatus.NeedsYou -> R.string.floating_chat_needs_you
+        FloatingChatStatus.Ready -> R.string.floating_chat_tab_ready
+        FloatingChatStatus.Failed -> R.string.floating_chat_tab_failed
+    }
 
 @Composable
 private fun FloatingChatCard(
@@ -358,7 +376,7 @@ private fun ChatMiniature(text: String) {
     }
 }
 
-/** The hidden card: a tab on the screen edge in the most urgent chat's colour, with the number of chats. */
+/** The hidden card: a tab on the screen edge in the most urgent chat's colour, with icon, count and state. */
 @Composable
 private fun FloatingChatTab(
     status: FloatingChatStatus,
@@ -373,7 +391,8 @@ private fun FloatingChatTab(
     Box(
         modifier =
             Modifier
-                .size(sizes.touchTarget, CardHeight)
+                .widthIn(min = sizes.touchTarget)
+                .heightIn(min = CardHeight)
                 .testTag("floating_chat_tab")
                 .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onShow)
                 .clearAndSetSemantics { contentDescription = showLabel },
@@ -382,11 +401,12 @@ private fun FloatingChatTab(
         Column(
             modifier =
                 Modifier
-                    .width(TabWidth)
-                    .fillMaxHeight()
+                    .widthIn(min = sizes.touchTarget, max = CardWidth)
+                    .heightIn(min = CardHeight)
                     .frostedChromeShadow(shape, sizes.pillShadow)
-                    .background(tone.fill, shape),
-            verticalArrangement = Arrangement.spacedBy(spacing.lg, Alignment.CenterVertically),
+                    .background(tone.fill, shape)
+                    .padding(horizontal = spacing.smd, vertical = spacing.md),
+            verticalArrangement = Arrangement.spacedBy(spacing.smd, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Icon(
@@ -398,7 +418,21 @@ private fun FloatingChatTab(
                         .size(sizes.iconBase)
                         .rotate(180f),
             )
+            Icon(
+                imageVector = status.tabIcon(),
+                contentDescription = null,
+                tint = tone.ink,
+                modifier = Modifier.size(sizes.iconBase),
+            )
             CardText(count.toString(), tone.ink)
+            Text(
+                text = stringResource(status.tabLabelRes()),
+                style = MaterialTheme.typography.labelMedium,
+                color = tone.ink,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
