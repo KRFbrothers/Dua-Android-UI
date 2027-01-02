@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
  *
  * Raw color tokens live in Color.kt; this file maps them to shared component
  * roles. Screens read the palette through [teamilyPalette] and use theme roles.
- * Light uses Oat Beige (#F3EFE6), Creamy Travertine cards and Deep Forest Green;
+ * Light uses Oat Beige (#F3EFE6), white cards and Deep Forest Green;
  * dark uses neutral Smoked Obsidian (#0E0F10) with a small emerald accent.
  * ==========================================================================*/
 
@@ -36,6 +36,8 @@ data class TeamilyPalette(
     /** Reduced-transparency / accessibility fill for floating chrome (96% opacity). */
     val bgGlassA11y: Color,
     val bgSurface: Color,
+    /** Fill of a card that sits on the canvas: white in light, one step above [bgSurface] in dark. */
+    val cardFill: Color,
     val bgElevated: Color,
     val borderGradient: Brush,
     /**
@@ -114,6 +116,8 @@ data class TeamilyPalette(
     val accentHover: Color,
     val accentSoft: Color,
     val accentContrast: Color,
+    /** Ink on a solid green card (Today, "Answer ready"). */
+    val greenCardInk: Color,
     /** Fill of the owner's own chat message. Its own token, so the dock and badges keep [accentSoft]. */
     val userBubble: Color,
     /** Contrast-safe accent text: forest green in light mode (`#14452F`) and emerald in dark mode (`#52C488`). */
@@ -152,6 +156,7 @@ val TeamilyDarkPalette =
         bgCanvas = DuagenAILayerBaseDark,
         // Neutral-0 card surface, distinct from the canvas.
         bgSurface = DuagenAISurfaceDarkCard,
+        cardFill = DuagenAISurfaceDarkMuted,
         // Elevated surface (dark).
         bgElevated = DuagenAISurfaceDarkHigh,
         // Neutral charcoal hairline gradient.
@@ -186,7 +191,7 @@ val TeamilyDarkPalette =
         memoryCanvas = DuagenAILayerBaseDark,
         memoryTileProfile = Color(0xFF3EC0EA),
         memoryTileActions = Color(0xFFF6C945),
-        memoryTileInkDark = DuagenAIInk,
+        memoryTileInkDark = DuagenAIArtInk,
         textPrimary = DuagenAIInkDark,
         textSecondary = DuagenAIInk2Dark,
         border = DuagenAISurfaceDarkHighest,
@@ -211,6 +216,7 @@ val TeamilyDarkPalette =
         accentSoft = DuagenAIBrandSoftDark,
         // Dark --action-primary-text.
         accentContrast = DuagenAIGreenDarkOn,
+        greenCardInk = DuagenAIGreenOnWarm,
         userBubble = DuagenAIGreenDarkSoft,
         accentText = DuagenAIGreenDarkInk,
         // Dark --nv-error-600 / -50 / -700.
@@ -222,8 +228,8 @@ val TeamilyDarkPalette =
         tileCyan = Color(0xFF3EC0EA),
         tileYellow = Color(0xFFF6C945),
         tileViolet = Color(0xFF9A7BFF),
-        tileMint = DuagenAITileMint,
-        tileInk = DuagenAIInk,
+        tileMint = DuagenAIArtMint,
+        tileInk = DuagenAIArtInk,
         tileBrown = Color(0xFF926343),
         tileRed = Color(0xFFE5484D),
         tileBlue = Color(0xFF2F7FED),
@@ -234,14 +240,16 @@ val TeamilyDarkPalette =
 
 val TeamilyLightPalette =
     TeamilyPalette(
-        bgLayerBase = DuagenAILayerBase,
+        bgLayerBase = DuagenAICanvas,
         bgGlass = DuagenAIGlass,
         bgGlassSafe = DuagenAIGlassSafe,
         bgGlassA11y = DuagenAIGlassA11y,
         // Warm paper is the screen background; neutral-0 remains the card surface.
         bgCanvas = DuagenAICanvas,
         bgSurface = DuagenAISurface,
-        bgElevated = DuagenAISurfaceLow,
+        cardFill = DuagenAISurface,
+        // Whole-screen backgrounds share the canvas; muted fills use surfaceRecessed.
+        bgElevated = DuagenAICanvas,
         // Warm paper-to-clay hairline gradient.
         borderGradient =
             Brush.linearGradient(
@@ -262,7 +270,7 @@ val TeamilyLightPalette =
         listCanvas = DuagenAICanvas,
         listCard = DuagenAISurface,
         listCardEdge = DuagenAILine,
-        // Muted surface (#EFEBE1) at 65%.
+        // Muted surface (#E9E4D8) at 65%.
         searchFill = DuagenAIHeroCard.copy(alpha = 0.65f),
         tabIndicator = DuagenAIGreen,
         stackMore = DuagenAIInk2,
@@ -281,7 +289,7 @@ val TeamilyLightPalette =
         borderStrong = DuagenAILineStrong,
         // Neutral filter-circle fill.
         chromeFill = DuagenAISurfaceLow,
-        // Light add button is a forest green fill with a cream on-primary glyph.
+        // Light add button is a forest green fill with a white on-primary glyph.
         plusFill = DuagenAIGreen,
         plusIcon = DuagenAIGreenOn,
         navSelected = DuagenAIGreenSoft,
@@ -297,6 +305,7 @@ val TeamilyLightPalette =
         accentHover = DuagenAIMint,
         accentSoft = DuagenAIGreenSoft,
         accentContrast = DuagenAIGreenOn,
+        greenCardInk = DuagenAIGreenOn,
         userBubble = DuagenAIUserBubble,
         accentText = DuagenAIGreenInk,
         // --nv-error-600 / -50 / -700.
@@ -326,12 +335,13 @@ data class FloatingChatTone(
 
 /**
  * The floating chat card and its edge tab: the colour tells the state (owner decision
- * 24 Dec 2026). The same in light and dark, so a state always has one colour.
+ * 24 Dec 2026). The fills are the same in light and dark, so a state always has one colour.
  */
 object FloatingChatColors {
     val working = FloatingChatTone(DuagenAISurfaceDarkHighest, DuagenAIInkDark)
     val needsYou = FloatingChatTone(DuagenAINeedsYou, DuagenAINeedsYouOn)
-    val ready = FloatingChatTone(DuagenAISuccess, DuagenAIGreenOn)
+    val ready: FloatingChatTone
+        @Composable get() = FloatingChatTone(DuagenAISuccess, teamilyPalette().greenCardInk)
     val failed = FloatingChatTone(DuagenAIError, DuagenAIErrorOn)
 
     /** The X, Stop and title pill on the card. */
@@ -339,13 +349,19 @@ object FloatingChatColors {
     val onControl = DuagenAIInkDark
 }
 
-/** Today's work on the main chat (owner decision 29 Dec 2026): one forest green card, the same in light and dark. */
+/**
+ * Today's work on the main chat (owner decision 29 Dec 2026): one forest green card in light and dark.
+ * Its ink is white in light and warm in dark.
+ */
 object TodayPanelColors {
     val fill = DuagenAIGreen
-    val ink = DuagenAIGreenOn
+    val ink: Color
+        @Composable get() = teamilyPalette().greenCardInk
     val inkMuted = DuagenAIGreenOnMuted
-    val line = DuagenAIGreenOn.copy(alpha = 0.16f)
-    val outline = DuagenAIGreenOn.copy(alpha = 0.55f)
+    val line: Color
+        @Composable get() = ink.copy(alpha = 0.16f)
+    val outline: Color
+        @Composable get() = ink.copy(alpha = 0.55f)
 }
 
 /** Shared component corner radii. */

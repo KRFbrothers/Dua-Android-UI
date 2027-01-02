@@ -853,7 +853,7 @@ internal fun SkillConfigScreen(
                                             onValueChange = { onToggle(skill.id) },
                                         ).semantics { contentDescription = personaCd },
                                 shape = TeamilyShapes.md,
-                                color = MaterialTheme.colorScheme.surfaceContainer,
+                                color = teamilyPalette().cardFill,
                                 border = BorderStroke(1.dp, if (on) palette.accentText else palette.border),
                             ) {
                                 Row(
@@ -958,7 +958,7 @@ internal fun SkillConfigScreen(
                             Surface(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = TeamilyShapes.md,
-                                color = MaterialTheme.colorScheme.surfaceContainer,
+                                color = teamilyPalette().cardFill,
                                 border = BorderStroke(1.dp, palette.border),
                             ) {
                                 Row(

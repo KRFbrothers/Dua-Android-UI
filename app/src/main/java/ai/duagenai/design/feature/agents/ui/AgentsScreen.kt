@@ -722,7 +722,7 @@ private fun AgentCard(
     val manageCd = stringResource(R.string.agents_manage_cd, agent.name)
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
-        color = scheme.surfaceVariant,
+        color = teamilyPalette().cardFill,
         border = hairline,
         modifier =
             modifier

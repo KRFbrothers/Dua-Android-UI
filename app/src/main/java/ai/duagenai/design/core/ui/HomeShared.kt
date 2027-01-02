@@ -406,7 +406,7 @@ private fun SkeletonMessages() {
                 Modifier
                     .align(Alignment.End)
                     .size(width = bubble.first, height = bubble.second)
-                    .background(scheme.primaryContainer, DuagenAIShapeTokens.chatBubble),
+                    .background(teamilyPalette().userBubble, DuagenAIShapeTokens.chatBubble),
             )
             lines.forEach { width ->
                 Box(Modifier.fillMaxWidth(width).height(12.dp).background(scheme.outlineVariant, CircleShape))

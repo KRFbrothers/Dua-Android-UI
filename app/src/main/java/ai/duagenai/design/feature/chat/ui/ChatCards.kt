@@ -218,7 +218,7 @@ internal fun AgentSuggestionCard(
     Surface(
         onClick = onClick,
         shape = TeamilyShapes.card,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = teamilyPalette().cardFill,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
         modifier =
             modifier
@@ -393,7 +393,7 @@ private fun SpaceSavedCard(
         onClick = { onOpen?.invoke(saved) },
         enabled = onOpen != null,
         shape = TeamilyShapes.card,
-        color = scheme.surfaceContainerHigh,
+        color = teamilyPalette().cardFill,
         border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.5f)),
         modifier =
             Modifier
@@ -554,7 +554,7 @@ internal fun PlanCard(
         }
     Surface(
         shape = TeamilyShapes.card,
-        color = scheme.surfaceContainerHigh,
+        color = teamilyPalette().cardFill,
         border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.5f)),
         modifier =
             modifier
@@ -645,7 +645,7 @@ internal fun MemoryFactCard(
     val spacing = LocalDuaGenAISpacing.current
     Surface(
         shape = TeamilyShapes.card,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = teamilyPalette().cardFill,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
         modifier =
             modifier

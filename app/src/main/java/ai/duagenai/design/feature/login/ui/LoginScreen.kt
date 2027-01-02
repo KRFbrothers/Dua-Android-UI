@@ -381,7 +381,7 @@ fun LoginScreen(
                                     horizontal = spacing.gutter,
                                     vertical = spacing.md,
                                 ).clip(MaterialTheme.shapes.extraLarge)
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .background(teamilyPalette().cardFill)
                                 .padding(spacing.lg),
                         verticalArrangement = Arrangement.spacedBy(spacing.md),
                     ) {

@@ -179,7 +179,7 @@ private fun ThoughtCard(
                     expanded = !expanded
                 }.testTag("chat_thought_card"),
         shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceVariant,
+        color = teamilyPalette().cardFill,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
@@ -323,7 +323,7 @@ internal fun AgentApprovalCard(
 
     Surface(
         shape = DuagenAIShapeTokens.chatBubble,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = MaterialTheme.colorScheme.surface,
         border = border,
         modifier =
             Modifier

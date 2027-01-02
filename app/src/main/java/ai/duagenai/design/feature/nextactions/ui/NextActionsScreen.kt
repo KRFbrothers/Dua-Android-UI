@@ -199,10 +199,10 @@ fun NextActionsScreen(
                                 color = scheme.onSurfaceVariant,
                                 modifier = Modifier.padding(horizontal = space.xs),
                             )
-                            // One muted card per group, its actions split by hairlines.
+                            // One card per group, its actions split by hairlines.
                             Surface(
                                 shape = TeamilyShapes.card,
-                                color = scheme.surfaceVariant,
+                                color = teamilyPalette().cardFill,
                                 border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, teamilyPalette().border),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
@@ -243,7 +243,7 @@ fun NextActionsScreen(
                     // Dua-Duet `MemoryDetailEmptyCard`: "All caught up".
                     Surface(
                         shape = TeamilyShapes.lg,
-                        color = scheme.surfaceVariant,
+                        color = teamilyPalette().cardFill,
                         border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, teamilyPalette().border),
                         modifier = Modifier.fillMaxWidth().testTag("next_actions_empty"),
                     ) {

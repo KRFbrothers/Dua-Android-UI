@@ -138,6 +138,7 @@ internal fun FloatingChats(
     }
 }
 
+@Composable
 private fun FloatingChatStatus.tone(): FloatingChatTone =
     when (this) {
         FloatingChatStatus.NeedsYou -> FloatingChatColors.needsYou
