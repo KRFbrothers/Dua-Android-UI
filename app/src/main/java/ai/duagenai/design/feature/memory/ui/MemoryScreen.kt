@@ -31,6 +31,7 @@ import ai.duagenai.design.core.ui.SpaceNewItemSheet
 import ai.duagenai.design.core.ui.SpacePagingFooter
 import ai.duagenai.design.core.ui.SpaceShell
 import ai.duagenai.design.core.ui.UrlLauncher
+import ai.duagenai.design.core.ui.rememberDuaHaptics
 import ai.duagenai.design.core.ui.rememberUrlOpener
 import android.content.ClipData
 import android.content.Intent
@@ -301,6 +302,7 @@ fun MemoryScreen(
     val context = LocalContext.current
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
+    val haptics = rememberDuaHaptics()
     // The share seam. The default is the platform share sheet; a test injects
     // its own to observe the payload.
     val memorySharer = rememberMemorySharer(onShare?.let { MemorySharer(it) })
@@ -548,7 +550,10 @@ fun MemoryScreen(
                                     ),
                                 ),
                             selectedIndex = if (graph) 1 else 0,
-                            onSelect = { graph = it == 1 },
+                            onSelect = {
+                                haptics.segmentTick()
+                                graph = it == 1
+                            },
                             role = Role.RadioButton,
                         )
                     },
@@ -862,12 +867,21 @@ private fun MemoryConfirmDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
+    val haptics = rememberDuaHaptics()
     DuaAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = { Text(body) },
         confirmButton = {
-            DuaButton(variant = DuaButtonVariant.Destructive, onClick = onConfirm) { Text(confirm) }
+            DuaButton(
+                variant = DuaButtonVariant.Destructive,
+                onClick = {
+                    haptics.reject()
+                    onConfirm()
+                },
+            ) {
+                Text(confirm)
+            }
         },
         dismissButton = {
             DuaButton(variant = DuaButtonVariant.Outline, onClick = onDismiss) {
