@@ -87,6 +87,7 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasNoClickAction
@@ -94,11 +95,13 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isOff
 import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.isSelected
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -304,7 +307,7 @@ private const val APP_NAME_TEXT = "Dua"
 // The composer's controls, by their TalkBack descriptions.
 private const val ATTACH_LABEL = "Attach"
 private const val SKILLS_LABEL = "Skills"
-private const val MCP_LABEL = "Connected Tools"
+private const val CONNECTORS_LABEL = "Connectors"
 private const val SEND_LABEL = "Send message"
 private const val STOP_LABEL = "Stop"
 private const val VOICE_LABEL = "Voice input"
@@ -322,8 +325,19 @@ private const val DUA_HOME_TAG = "dua_home_center"
 private const val DUA_HOME_SIGNED_OUT_HINT = "Sign in to send messages"
 private const val DUA_HOME_SETTINGS_CD = "Open settings and profile"
 
-/** The MCP sheet's built-in tool chips. */
+/** The Built-in tools page's rows, in plain words. */
 private val BUILT_IN_TOOLS =
+    listOf(
+        "Google Search",
+        "Read a web page",
+        "Make images",
+        "Calculations",
+        "Memory",
+        "Your documents",
+    )
+
+/** The engine's own tool ids, which no screen shows. */
+private val RAW_TOOL_IDS =
     listOf(
         "google_search",
         "fetch_url",
@@ -1032,7 +1046,7 @@ class DuaGenAINavHostTest {
         assertVisibleDescCount(VOICE_LABEL, 0)
         assertVisibleDescCount(THREAD_VOICE_LABEL, 0)
         assertVisibleDescCount(SKILLS_LABEL, 0)
-        assertVisibleDescCount(MCP_LABEL, 0)
+        assertVisibleDescCount(CONNECTORS_LABEL, 0)
     }
 
     /** Opens Dua AI's thread the way a user does: Agent mode -> pinned row. */
@@ -1304,7 +1318,7 @@ class DuaGenAINavHostTest {
         assertVisibleDescCount(DUA_HOME_SETTINGS_CD, 0)
         assertVisibleDescCount("New chat", 0)
         assertVisibleDescCount(SKILLS_LABEL, 0)
-        assertVisibleDescCount(MCP_LABEL, 0)
+        assertVisibleDescCount(CONNECTORS_LABEL, 0)
     }
 
     /**
@@ -4250,22 +4264,29 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * Quick Actions' Connectors row opens the MCP sheet: signed out it asks for
-     * a sign-in instead of "None configured", and shows the built-in tool ids as status chips.
+     * Quick Actions' Connectors row opens the Connectors page: signed out it asks for a sign-in instead of saying
+     * that nothing is connected, and its card opens Built-in tools with every tool in plain words, never by id.
      */
     @Test
-    fun thePlusSheetOpensTheMcpSheetWithTheBuiltInTools() {
+    fun thePlusSheetOpensTheConnectorsPageWithTheBuiltInTools() {
         openAgentThread()
         compose.onNodeWithContentDescription(ATTACH_LABEL).performClick()
         compose.waitForIdle()
-        compose.onNode(hasText("Connectors") and hasContentDescription("Connectors")).performClick()
+        compose.onNode(hasText(CONNECTORS_LABEL) and hasContentDescription(CONNECTORS_LABEL)).performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithText("Sign in to see the connected servers.").assertExists()
-        compose.onNodeWithText("None configured").assertDoesNotExist()
-        for (tool in BUILT_IN_TOOLS) compose.onNodeWithText(tool).assertExists()
-        // The sheet is status only: no master switch (owner decision, 23 Dec 2026).
-        assertVisibleDescCount(MCP_LABEL, 0)
+        compose.onNodeWithText("Sign in to see your apps").assertExists()
+        compose.onNodeWithText("No apps connected yet").assertDoesNotExist()
+        // The page is status only: no master switch (owner decision, 23 Dec 2026).
+        compose.onNode(isToggleable() and hasAnyAncestor(isDialog())).assertDoesNotExist()
+
+        compose.onNodeWithText("Built-in tools").performClick()
+        compose.waitForIdle()
+        for (tool in BUILT_IN_TOOLS) {
+            compose.onNode(hasText(tool) and hasAnyAncestor(isDialog())).assertExists()
+        }
+        for (id in RAW_TOOL_IDS) compose.onNodeWithText(id).assertDoesNotExist()
+        compose.onNode(isToggleable() and hasAnyAncestor(isDialog())).assertDoesNotExist()
     }
 
     /** Attach `+` opens the plus sheet, which hands off to the Skills sheet. */

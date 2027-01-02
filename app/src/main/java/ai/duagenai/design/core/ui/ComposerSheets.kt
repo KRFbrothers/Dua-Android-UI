@@ -14,8 +14,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -51,7 +49,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 /* ============================================================================
- *  Composer sheets — Attach (+), Skills and MCP Tools
+ *  Composer sheets — Attach (+), Skills and Agent mode
  *
  *  The three ModalBottomSheets the live thread composer opens (see
  *  `ChatBar` in ChatBar.kt). They reuse the kit's existing sheet recipe
@@ -63,28 +61,8 @@ import androidx.compose.ui.unit.dp
  *  --------------
  *  • Skills are loaded from the server (`GET /api/skills`); no hardcoded list
  *    is shipped by the client.
- *  • [ADK_BUILT_IN_TOOLS] is the exact built-in tool id list from the composer
- *    plan.
- *  • [ADK_MCP_SERVERS] is EMPTY on purpose. In Dua-ai it is a server-side
- *    environment variable (a JSON object the operator sets on the engine);
- *    there is no client-side list of names to reuse, and "nothing is exposed by
- *    default". So the sheet shows the none state instead of inventing servers.
+ *  • Connectors is a page of its own (`feature/chat/ui/ConnectorsPage.kt`).
  * ==========================================================================*/
-
-/** Fallback list of configured external MCP servers; the live names come from `GET /api/agent/connectors`. */
-val ADK_MCP_SERVERS: List<String> = emptyList()
-
-/** The agent's built-in tools, by id. */
-val ADK_BUILT_IN_TOOLS: List<String> =
-    listOf(
-        "google_search",
-        "fetch_url",
-        "run_python",
-        "generate_image",
-        "remember",
-        "recall",
-        "search_documents",
-    )
 
 /** Which composer sheet is open. Stored by name so `rememberSaveable` can keep it. */
 enum class ComposerSheet { None, Plus, Skills, Mcp, QuickSkills, AgentMode }
@@ -239,81 +217,6 @@ fun ComposerSkillsSheet(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-            }
-        }
-    }
-}
-
-/**
- * The MCP sheet: read-only status chips for the configured external servers
- * ([ADK_MCP_SERVERS]) and the built-in tools. They are status, not controls.
- */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-@Composable
-fun ComposerMcpSheet(
-    title: String = stringResource(R.string.mcp_tools_title),
-    connectors: List<String> = ADK_MCP_SERVERS,
-    /** Shown in place of the server chips when [connectors] is empty. */
-    emptyNote: String = stringResource(R.string.mcp_none_configured),
-    onRetry: (() -> Unit)? = null,
-    onDismiss: () -> Unit,
-) {
-    val spacing = LocalDuaGenAISpacing.current
-    DuaSheet(
-        onDismissRequest = onDismiss,
-        sheetState =
-            rememberBottomSheetState(
-                initialValue = SheetValue.Hidden,
-                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-            ),
-        containerColor = MaterialTheme.colorScheme.surface,
-    ) {
-        SheetColumn(title = title) {
-            SheetSectionLabel(stringResource(R.string.mcp_capabilities_section))
-            Column {
-                Text(
-                    text = stringResource(R.string.mcp_servers_label),
-                    style = DuaGenAITextStyles.meta,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = spacing.gutter, vertical = spacing.xs),
-                )
-                if (connectors.isEmpty()) {
-                    Text(
-                        text = emptyNote,
-                        style = DuaGenAITextStyles.snippet,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = spacing.gutter, vertical = spacing.xs),
-                    )
-                    if (onRetry != null) {
-                        DuaTextButton(
-                            onClick = onRetry,
-                            modifier =
-                                Modifier
-                                    .padding(horizontal = spacing.gutter)
-                                    .minTouchTarget(),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.action_retry),
-                                style = DuaGenAITextStyles.button,
-                            )
-                        }
-                    }
-                } else {
-                    ToolChips(connectors)
-                }
-                Text(
-                    text = stringResource(R.string.mcp_builtin_tools),
-                    style = DuaGenAITextStyles.meta,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier =
-                        Modifier.padding(
-                            start = spacing.gutter,
-                            end = spacing.gutter,
-                            top = spacing.sm,
-                            bottom = spacing.xs,
-                        ),
-                )
-                ToolChips(ADK_BUILT_IN_TOOLS)
             }
         }
     }
@@ -689,24 +592,4 @@ private fun SheetSectionLabel(text: String) {
                     bottom = spacing.xs,
                 ).semantics { heading() },
     )
-}
-
-/**
- * Read-only status chips: capsule on `brandSoft` with `onBrandSoft` ink — the
- * same pair the Artifacts filter chips and the drawer's active row use.
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ToolChips(ids: List<String>) {
-    val spacing = LocalDuaGenAISpacing.current
-    FlowRow(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = spacing.gutter),
-        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-        verticalArrangement = Arrangement.spacedBy(spacing.xs),
-    ) {
-        ids.forEach { id -> DuaChip(label = id, selected = true) }
-    }
 }
