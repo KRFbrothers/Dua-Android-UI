@@ -1,5 +1,9 @@
 package ai.duagenai.design.core.data
 
+import ai.duagenai.design.core.network.HttpStatusException
+import ai.duagenai.design.core.network.HttpTransport
+import ai.duagenai.design.core.network.JsonHttpClient
+import ai.duagenai.design.core.network.RetryPolicy
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -143,6 +147,57 @@ class ChatChannelsRepositoryTest {
             assertEquals(2, repository.rules("c1")?.size)
             assertTrue(repository.deleteRule("c1", "r1"))
             assertEquals(listOf(ChannelRule("r2", "Two")), repository.rules("c1"))
+        }
+
+    @Test
+    fun aDeletedChannelLeavesTheListAndAFailedDeleteKeepsIt() =
+        runBlocking {
+            val mail = ChatChannel(id = "c1", title = "Mail")
+            val trip = ChatChannel(id = "c2", title = "Trip")
+            val repository = ChatChannelsRepository(InMemoryChatChannelsDataSource(listOf(mail, trip)))
+            repository.load()
+            assertTrue(repository.delete("c1"))
+            assertEquals(listOf(trip), repository.channels.value)
+
+            val failing =
+                ChatChannelsRepository(
+                    dataSource =
+                        object : ChatChannelsDataSource {
+                            override suspend fun fetch(): List<ChatChannel> = listOf(mail)
+
+                            override suspend fun create(channel: NewChatChannel): ChatChannel = error("not used")
+
+                            override suspend fun delete(channelId: String): Unit = error("502")
+                        },
+                )
+            failing.load()
+            assertFalse(failing.delete("c1"))
+            assertEquals(listOf(mail), failing.channels.value)
+            assertFalse(ChatChannelsRepository(dataSource = null).delete("c1"))
+        }
+
+    /** The server answers 404 when an earlier try already deleted it, so Try again must end, not fail for ever. */
+    @Test
+    fun deletingAChannelThatIsAlreadyGoneSucceeds() =
+        runBlocking {
+            val calls = mutableListOf<String>()
+
+            fun repository(status: Int) =
+                ChatChannelsRepository(
+                    RemoteChatChannelsDataSource(
+                        JsonHttpClient(
+                            transport =
+                                HttpTransport { method, url, _, _ ->
+                                    calls += "$method ${url.substringAfter("/api/")}"
+                                    throw HttpStatusException(status)
+                                },
+                            retryPolicy = RetryPolicy(maxAttempts = 1),
+                        ),
+                    ),
+                )
+            assertTrue(repository(404).delete("c1"))
+            assertFalse(repository(403).delete("c1"))
+            assertEquals(listOf("DELETE conversations/c1", "DELETE conversations/c1"), calls)
         }
 
     @Test

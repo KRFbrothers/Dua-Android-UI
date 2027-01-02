@@ -138,6 +138,7 @@ fun ChannelInfoSheet(
     onOpenArtifacts: (() -> Unit)? = null,
     onOpenArtifact: ((ArtifactItem) -> Unit)? = null,
     channelTasks: (@Composable () -> Unit)? = null,
+    delete: ChannelDelete? = null,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -167,6 +168,7 @@ fun ChannelInfoSheet(
             onOpenArtifact = onOpenArtifact,
             onAskChannel = onDismiss,
             channelTasks = channelTasks,
+            delete = delete,
         )
     }
 }
@@ -211,6 +213,8 @@ fun ChannelInfoContent(
     onAskChannel: (() -> Unit)? = null,
     /** The channel's own tasks, in place of the Important, All tasks and Resolved parts. */
     channelTasks: (@Composable () -> Unit)? = null,
+    /** Deletes the channel; null (signed out, or Everything) hides the button. */
+    delete: ChannelDelete? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
@@ -634,6 +638,8 @@ fun ChannelInfoContent(
                     }
                 }
             }
+
+            delete?.let { DeleteChannelButton(onClick = it.onAsk) }
         }
 
         // Fixed top chrome + single shared-element morphing hero Orb
@@ -712,6 +718,7 @@ fun ChannelInfoContent(
         }
     }
 
+    delete?.let { DeleteChannelDialog(channelTitle = channelTitle, delete = it) }
     pendingDeleteRule?.let { rule ->
         DuaAlertDialog(
             onDismissRequest = { pendingDeleteRule = null },

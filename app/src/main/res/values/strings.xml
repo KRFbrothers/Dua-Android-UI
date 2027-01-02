@@ -785,6 +785,21 @@
     <string name="channel_info_delete_rule_body">\u201c%1$s\u201d will be deleted permanently.</string>
     <string name="channel_info_delete_failed">The rule could not be deleted. Try again.</string>
     <string name="channel_info_everything_note">Everything takes any request. Dua answers here and follows the matching channel\'s rules.</string>
+    <string name="channel_delete">Delete channel</string>
+    <string name="channel_delete_title">Delete \u201c%1$s\u201d?</string>
+    <string name="channel_delete_body">Its messages and saved rules will be deleted permanently. Its tasks and canvases stay in Everything.</string>
+    <plurals name="channel_delete_schedules">
+        <item quantity="one">%1$d schedule will keep running.</item>
+        <item quantity="other">%1$d schedules will keep running.</item>
+    </plurals>
+    <string name="channel_delete_schedules_unknown">Any schedules it has will keep running.</string>
+    <plurals name="channel_delete_schedules_stop">
+        <item quantity="one">To stop it, turn it off in Schedule first.</item>
+        <item quantity="other">To stop them, turn them off in Schedule first.</item>
+    </plurals>
+    <string name="channel_delete_working">Deleting\u2026</string>
+    <string name="channel_delete_failed">Couldn\u2019t delete the channel. Check your internet and try again.</string>
+    <string name="channel_delete_try_again">Try again</string>
     <string name="channel_hub_back_cd">Close channel hub</string>
     <string name="channel_hub_search_cd">Search</string>
     <string name="channel_hub_important">Important</string>

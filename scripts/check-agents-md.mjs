@@ -2395,6 +2395,20 @@ claim("1", "a channel's Channel info lists its own tasks", () => {
   };
 });
 
+claim("1", "a channel is deleted from its Channel info, after a question", () => {
+  const base = "app/src/main/java/ai/duagenai/design/";
+  const items = read(base + "core/ui/ChannelInfoItems.kt");
+  const ok = items.includes("internal fun DeleteChannelButton(") && items.includes("internal fun DeleteChannelDialog(")
+    && read(base + "core/data/ChatChannelsRepository.kt").includes("if (e.status != 404) throw e")
+    && read(base + "feature/chat/navigation/ChatEntries.kt").includes("(signedInOverride ?: signedIn) && !channel.everything")
+    && readRules().includes("\"Delete channel\" asks first (`DeleteChannelDialog`");
+  return {
+    ok,
+    expected: "DeleteChannelButton asks with DeleteChannelDialog, a 404 counts as deleted, and Everything has no button",
+    actual: ok ? "holds" : "deleting a channel drifted from docs/SCREENS.md",
+  };
+});
+
 claim("1", "Tasks quick-add opens the New task sheet", () => {
   const tasks = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/DuaTasksScreen.kt");
   const agents = readRules();

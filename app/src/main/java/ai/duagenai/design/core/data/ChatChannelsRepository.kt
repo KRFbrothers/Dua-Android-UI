@@ -1,6 +1,7 @@
 package ai.duagenai.design.core.data
 
 import ai.duagenai.design.core.network.ApiConfig
+import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.network.HttpClientProvider
 import ai.duagenai.design.core.network.JsonHttpClient
 import ai.duagenai.design.core.network.encodePathSegment
@@ -11,6 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -61,6 +63,9 @@ interface ChatChannelsDataSource {
         channelId: String,
         ruleId: String,
     ) {}
+
+    /** Deletes the channel with its messages and rules; its tasks, canvases and schedules stay. */
+    suspend fun delete(channelId: String): Unit = throw UnsupportedOperationException("Delete channel")
 }
 
 class InMemoryChatChannelsDataSource(
@@ -77,6 +82,11 @@ class InMemoryChatChannelsDataSource(
         ruleId: String,
     ) {
         savedRules[channelId]?.removeAll { it.id == ruleId }
+    }
+
+    override suspend fun delete(channelId: String) {
+        items.removeAll { it.id == channelId }
+        savedRules.remove(channelId)
     }
 
     override suspend fun fetch(): List<ChatChannel> = items.toList()
@@ -135,6 +145,21 @@ class RemoteChatChannelsDataSource(
                 ApiConfig.url("${rulesPath(channelId)}/${encodePathSegment(ruleId)}"),
                 label = "Delete channel rule",
             )
+        }
+    }
+
+    override suspend fun delete(channelId: String) {
+        withContext(Dispatchers.IO) {
+            try {
+                client.requestOrThrow(
+                    "DELETE",
+                    ApiConfig.url("/api/conversations/${encodePathSegment(channelId)}"),
+                    label = "Delete channel",
+                )
+            } catch (e: ApiError) {
+                // Already gone: an earlier try reached the server but its answer was lost.
+                if (e.status != 404) throw e
+            }
         }
     }
 }
@@ -239,6 +264,20 @@ class ChatChannelsRepository(
         val source = dataSource ?: return false
         return try {
             source.deleteRule(channelId, ruleId)
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /** Deletes the channel and drops it from [channels]; false when signed out or the server refused. */
+    suspend fun delete(channelId: String): Boolean {
+        val source = dataSource ?: return false
+        return try {
+            source.delete(channelId)
+            _channels.update { channels -> channels.filterNot { it.id == channelId } }
             true
         } catch (e: CancellationException) {
             throw e

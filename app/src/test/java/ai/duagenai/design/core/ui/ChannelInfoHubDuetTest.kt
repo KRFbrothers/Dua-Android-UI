@@ -10,6 +10,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -91,10 +92,50 @@ class ChannelInfoHubDuetTest {
         assertEquals(listOf("t1"), opened)
     }
 
+    private fun delete(
+        step: ChannelDeleteStep?,
+        runningSchedules: Int? = 0,
+    ) = ChannelDelete(step = step, runningSchedules = runningSchedules, onAsk = {}, onCancel = {}, onConfirm = {})
+
+    @Test
+    fun onlyAChannelThatCanBeDeletedOffersIt() {
+        hub(tasks = null)
+        compose.onNodeWithTag("channel_delete").assertDoesNotExist()
+    }
+
+    @Test
+    fun deletingAsksFirstAndSaysWhichSchedulesKeepRunning() {
+        hub(tasks = null, delete = delete(ChannelDeleteStep.Ask, runningSchedules = 1))
+        compose.onNodeWithTag("channel_delete").assertExists()
+        compose.onNodeWithText("Delete “Email checker”?").assertExists()
+        compose
+            .onNodeWithTag("channel_delete_schedules")
+            .assertTextEquals("1 schedule will keep running. To stop it, turn it off in Schedule first.")
+        compose.onNodeWithTag("channel_delete_failed").assertDoesNotExist()
+    }
+
+    /** Schedules that did not load must not read as none. */
+    @Test
+    fun unknownSchedulesAreStillWarnedAbout() {
+        hub(tasks = null, delete = delete(ChannelDeleteStep.Ask, runningSchedules = null))
+        compose
+            .onNodeWithTag("channel_delete_schedules")
+            .assertTextEquals("Any schedules it has will keep running. To stop them, turn them off in Schedule first.")
+    }
+
+    @Test
+    fun aFailedDeleteKeepsTheDialogWithTryAgain() {
+        hub(tasks = null, delete = delete(ChannelDeleteStep.Failed))
+        compose.onNodeWithTag("channel_delete_failed").assertExists()
+        compose.onNodeWithText("Try again").assertExists()
+        compose.onNodeWithTag("channel_delete_schedules").assertDoesNotExist()
+    }
+
     private fun hub(
         tasks: List<DuaTask>?,
         onOpenTask: (DuaTask) -> Unit = {},
         channelTasks: (@Composable () -> Unit)? = null,
+        delete: ChannelDelete? = null,
     ) {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
@@ -108,6 +149,7 @@ class ChannelInfoHubDuetTest {
                     onOpenTasks = {},
                     onOpenTask = onOpenTask,
                     channelTasks = channelTasks,
+                    delete = delete,
                 )
             }
         }

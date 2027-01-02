@@ -26,6 +26,8 @@ import ai.duagenai.design.core.model.HomeTab
 import ai.duagenai.design.core.model.NextActionDue
 import ai.duagenai.design.core.model.ReadingMode
 import ai.duagenai.design.core.model.nextActionsFromMemoryBody
+import ai.duagenai.design.core.ui.ChannelDelete
+import ai.duagenai.design.core.ui.ChannelDeleteStep
 import ai.duagenai.design.core.ui.ChannelInfoSheet
 import ai.duagenai.design.core.ui.ChannelRulesState
 import ai.duagenai.design.core.ui.LocalOpenChannel
@@ -132,6 +134,7 @@ internal fun ChatThread(
     val channelInfoShown = channel != null && channelInfoOpen && navigator.currentKey != DuaNavKey.Tasks
     var channelRules by remember(chatId) { mutableStateOf<ChannelRulesState>(ChannelRulesState.Loading) }
     var ruleDeleteFailed by remember(chatId) { mutableStateOf(false) }
+    var channelDeleteStep by remember(chatId) { mutableStateOf<ChannelDeleteStep?>(null) }
 
     fun loadChannelRules(id: String) {
         channelRules = ChannelRulesState.Loading
@@ -345,6 +348,29 @@ internal fun ChatThread(
             },
             onOpenTasks = openTasks,
             onOpenTask = openTask,
+            delete =
+                ChannelDelete(
+                    step = channelDeleteStep,
+                    runningSchedules =
+                        agentsState.allTriggers?.count { it.conversationId == channel.id && it.enabled },
+                    onAsk = { channelDeleteStep = ChannelDeleteStep.Ask },
+                    onCancel = { channelDeleteStep = null },
+                    onConfirm = {
+                        channelDeleteStep = ChannelDeleteStep.Deleting
+                        scope.launch {
+                            if (chatChannelsRepository.delete(channel.id)) {
+                                channelDeleteStep = null
+                                channelInfoOpen = false
+                                // Leave first: this chat no longer exists. Clearing it also ends its work.
+                                currentOnOpenMainChat()
+                                transcriptStore.clear(chatId)
+                                conversationsRepository.refresh()
+                            } else {
+                                channelDeleteStep = ChannelDeleteStep.Failed
+                            }
+                        }
+                    },
+                ).takeIf { (signedInOverride ?: signedIn) && !channel.everything },
             // "See all" opens every canvas, so only Everything offers it; a channel lists all of its own.
             onOpenArtifacts =
                 if (channel.everything) {
