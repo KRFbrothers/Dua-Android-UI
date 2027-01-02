@@ -9,11 +9,12 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
@@ -290,7 +291,8 @@ class ChatScrollToBottomUiTest {
         }
         compose.waitForIdle()
 
-        // The messages arrive, and only the first frames are drawn: no time for a scroll to run.
+        // The messages arrive, and the clock stops at the first frame that draws any of them: a scroll has had no
+        // time to run, so what is on the screen then is what the owner sees first.
         compose.mainClock.autoAdvance = false
         compose.runOnUiThread {
             uiState =
@@ -306,9 +308,24 @@ class ChatScrollToBottomUiTest {
                         },
                 )
         }
-        repeat(2) { compose.mainClock.advanceTimeByFrame() }
+        var firstSeen = messagesOnScreen()
+        var frames = 0
+        while (firstSeen.isEmpty() && frames < 30) {
+            compose.mainClock.advanceTimeByFrame()
+            firstSeen = messagesOnScreen()
+            frames++
+        }
 
-        compose.onNodeWithText("Message number 1").assertDoesNotExist()
-        compose.onNodeWithText("Message number 60").assertIsDisplayed()
+        assertTrue("No message was drawn in $frames frames", firstSeen.isNotEmpty())
+        assertFalse("The oldest message came first: $firstSeen", "Message number 1" in firstSeen)
+        assertTrue("The newest message is missing: $firstSeen", "Message number 60" in firstSeen)
     }
+
+    /** The texts of the messages with any part inside the window; the list also keeps some composed outside it. */
+    private fun messagesOnScreen(): List<String> =
+        compose
+            .onAllNodes(hasText("Message number", substring = true), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .filter { it.boundsInRoot.height > 0f }
+            .flatMap { node -> node.config[SemanticsProperties.Text].map { it.text } }
 }
