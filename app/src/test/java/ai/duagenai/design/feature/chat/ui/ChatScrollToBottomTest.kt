@@ -6,10 +6,14 @@ import ai.duagenai.design.core.model.SavedMessage
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
@@ -263,5 +267,48 @@ class ChatScrollToBottomUiTest {
         scrollButton().performClick()
         compose.waitForIdle()
         scrollButton().assertDoesNotExist()
+    }
+
+    @Test
+    fun aSavedChatOpensOnItsNewestMessageWithoutShowingTheOldestFirst() {
+        val loading =
+            ChatUiState(
+                chatId = "dua-saved",
+                chatTitle = "Dua AI",
+                isLoadingHistory = true,
+                isOfficialAgent = true,
+            )
+        var uiState by mutableStateOf(loading)
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                ChatScreen(
+                    uiState = uiState,
+                    draftState = TextFieldState(),
+                    snackbarHostState = SnackbarHostState(),
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        // The messages arrive, and only the first frames are drawn: no time for a scroll to run.
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread {
+            uiState =
+                loading.copy(
+                    isLoadingHistory = false,
+                    messages =
+                        (1..60).map { n ->
+                            SavedMessage(
+                                if (n % 2 == 1) SavedMessage.USER else SavedMessage.AGENT,
+                                "Message number $n",
+                                "10:00",
+                            )
+                        },
+                )
+        }
+        repeat(2) { compose.mainClock.advanceTimeByFrame() }
+
+        compose.onNodeWithText("Message number 1").assertDoesNotExist()
+        compose.onNodeWithText("Message number 60").assertIsDisplayed()
     }
 }
