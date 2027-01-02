@@ -132,6 +132,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.Dispatchers
@@ -313,7 +314,7 @@ fun SkillLibraryScreen(
 
     val plugins = state.plugins
     val pluginsShown = plugins.availability == PluginsAvailability.Available
-    val glassSource = rememberHazeState()
+    val glassSource = LocalGlassSource.current ?: rememberHazeState()
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -329,7 +330,6 @@ fun SkillLibraryScreen(
                 modifier =
                     Modifier
                         .fillMaxSize()
-                        .hazeSource(glassSource)
                         .navigationBarsPadding(),
             ) {
                 // Room for the floating top chrome that is drawn over this column.
@@ -348,6 +348,7 @@ fun SkillLibraryScreen(
                         Modifier
                             .fillMaxWidth()
                             .padding(horizontal = spacing.gutter, vertical = spacing.sm)
+                            .hazeSource(glassSource)
                             .testTag("skill_library_tabs"),
                 )
                 AnimatedContent(
@@ -364,6 +365,7 @@ fun SkillLibraryScreen(
                             if (pluginsShown) {
                                 PluginsHubContent(
                                     state = plugins,
+                                    glassSource = glassSource,
                                     onCategorySelect = onPluginCategorySelect,
                                     onTogglePlugin = onTogglePlugin,
                                     onSelectPlugin = onSelectPlugin,
@@ -373,7 +375,12 @@ fun SkillLibraryScreen(
                                     onRetry = onRetryPlugins,
                                 )
                             } else {
-                                Column(modifier = Modifier.fillMaxSize()) {
+                                Column(
+                                    modifier =
+                                        Modifier
+                                            .fillMaxSize()
+                                            .hazeSource(glassSource),
+                                ) {
                                     if (plugins.availability == PluginsAvailability.Unavailable) {
                                         DuaStatusMessage(
                                             text = stringResource(R.string.plugins_hub_not_available),
@@ -408,6 +415,7 @@ fun SkillLibraryScreen(
                                 onPickPackage = onPickPackage,
                                 onGitHubUrlChange = onGitHubUrlChange,
                                 onImportGitHub = onImportGitHub,
+                                modifier = Modifier.hazeSource(glassSource),
                             )
                         }
 
@@ -424,6 +432,7 @@ fun SkillLibraryScreen(
                                 onGenerate = onGenerateSkill,
                                 onSaveDraft = onSaveGeneratedDraft,
                                 onContinueInChat = onContinueInChat,
+                                modifier = Modifier.hazeSource(glassSource),
                             )
                         }
                     }
@@ -572,6 +581,7 @@ private fun SkillLibraryUploadTab(
     onPickPackage: () -> Unit,
     onGitHubUrlChange: (String) -> Unit,
     onImportGitHub: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
@@ -581,7 +591,7 @@ private fun SkillLibraryUploadTab(
 
     Column(
         modifier =
-            Modifier
+            modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = spacing.gutter, vertical = spacing.md),
@@ -705,6 +715,7 @@ private fun SkillLibraryCreateTab(
     onGenerate: () -> Unit,
     onSaveDraft: () -> Unit,
     onContinueInChat: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
@@ -713,7 +724,7 @@ private fun SkillLibraryCreateTab(
 
     Column(
         modifier =
-            Modifier
+            modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = spacing.gutter, vertical = spacing.md),
@@ -945,6 +956,15 @@ private fun SectionDividerLabel(text: String) {
 
 private const val MARQUEE_SPEED_DP_PER_SECOND = 24f
 
+private val PLUGINS_FILTER_CHIPS =
+    listOf(
+        PluginCategory.All to R.string.plugins_hub_filter_all,
+        PluginCategory.Connected to R.string.plugins_hub_filter_connected,
+        PluginCategory.Pack to R.string.plugins_hub_filter_packs,
+        PluginCategory.Connector to R.string.plugins_hub_filter_connectors,
+        PluginCategory.Files to R.string.plugins_hub_filter_files,
+    )
+
 /** Lucide icon for a server [PluginItem.iconName]; unknown names fall back by plugin type. */
 internal fun pluginIcon(item: PluginItem): ImageVector =
     when (item.iconName.trim().lowercase(Locale.US)) {
@@ -1114,6 +1134,7 @@ private fun PluginsTopChrome(
 @Composable
 private fun PluginsHubContent(
     state: PluginsHubUiState,
+    glassSource: HazeState,
     onCategorySelect: (PluginCategory) -> Unit,
     onTogglePlugin: (String) -> Unit,
     onSelectPlugin: (String) -> Unit,
@@ -1160,6 +1181,7 @@ private fun PluginsHubContent(
                 playing = state.marqueePlaying && !reduceMotion,
                 onToggleMarquee = onToggleMarquee,
                 onShuffle = onShuffle,
+                modifier = Modifier.hazeSource(glassSource),
             )
         }
         if (state.featured.isNotEmpty()) {
@@ -1173,7 +1195,11 @@ private fun PluginsHubContent(
             }
         }
         item(key = "plugins_filters") {
-            PluginsFilterChips(selected = state.category, onSelect = onCategorySelect)
+            PluginsFilterChips(
+                selected = state.category,
+                onSelect = onCategorySelect,
+                modifier = Modifier.hazeSource(glassSource),
+            )
         }
         state.toggleError?.let { error ->
             item(key = "plugins_toggle_error") {
@@ -1182,6 +1208,7 @@ private fun PluginsHubContent(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                     liveRegionMode = LiveRegionMode.Assertive,
+                    modifier = Modifier.hazeSource(glassSource),
                 )
             }
         }
@@ -1193,6 +1220,7 @@ private fun PluginsHubContent(
                 modifier =
                     Modifier
                         .padding(top = spacing.sm)
+                        .hazeSource(glassSource)
                         .semantics { heading() },
             )
         }
@@ -1202,7 +1230,8 @@ private fun PluginsHubContent(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .padding(vertical = spacing.lg),
+                            .padding(vertical = spacing.lg)
+                            .hazeSource(glassSource),
                     contentAlignment = Alignment.Center,
                 ) {
                     DuaLoadingIndicator(
@@ -1213,7 +1242,10 @@ private fun PluginsHubContent(
         }
         state.error?.let { error ->
             item(key = "plugins_error") {
-                Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                    modifier = Modifier.hazeSource(glassSource),
+                ) {
                     DuaStatusMessage(
                         text = error.asString(),
                         style = MaterialTheme.typography.bodySmall,
@@ -1232,7 +1264,10 @@ private fun PluginsHubContent(
                     text = stringResource(R.string.plugins_hub_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = spacing.md),
+                    modifier =
+                        Modifier
+                            .padding(vertical = spacing.md)
+                            .hazeSource(glassSource),
                 )
             }
         }
@@ -1242,6 +1277,7 @@ private fun PluginsHubContent(
                 busy = plugin.id in state.busyIds,
                 onOpen = { onSelectPlugin(plugin.id) },
                 onToggle = { onTogglePlugin(plugin.id) },
+                modifier = Modifier.hazeSource(glassSource),
             )
         }
         if (state.loadingMore) {
@@ -1250,7 +1286,10 @@ private fun PluginsHubContent(
                     text = stringResource(R.string.plugins_hub_loading_more),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = spacing.sm),
+                    modifier =
+                        Modifier
+                            .padding(vertical = spacing.sm)
+                            .hazeSource(glassSource),
                 )
             }
         }
@@ -1261,6 +1300,7 @@ private fun PluginsHubContent(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                     liveRegionMode = LiveRegionMode.Assertive,
+                    modifier = Modifier.hazeSource(glassSource),
                 )
             }
         }
@@ -1272,11 +1312,12 @@ private fun PluginsHeaderRow(
     playing: Boolean,
     onToggleMarquee: () -> Unit,
     onShuffle: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val scheme = MaterialTheme.colorScheme
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -1360,8 +1401,8 @@ private fun PluginsMarquee(
         }
     }
 
-    val top = items.filterIndexed { index, _ -> index % 2 == 0 }
-    val bottom = items.filterIndexed { index, _ -> index % 2 == 1 }
+    val top = remember(items) { items.filterIndexed { index, _ -> index % 2 == 0 } }
+    val bottom = remember(items) { items.filterIndexed { index, _ -> index % 2 == 1 } }
     val manualScroll = rememberScrollState()
     Box(
         modifier =
@@ -1455,26 +1496,19 @@ private fun PluginMarqueePill(
 private fun PluginsFilterChips(
     selected: PluginCategory,
     onSelect: (PluginCategory) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val spacing = LocalDuaGenAISpacing.current
-    val chips =
-        listOf(
-            PluginCategory.All to R.string.plugins_hub_filter_all,
-            PluginCategory.Connected to R.string.plugins_hub_filter_connected,
-            PluginCategory.Pack to R.string.plugins_hub_filter_packs,
-            PluginCategory.Connector to R.string.plugins_hub_filter_connectors,
-            PluginCategory.Files to R.string.plugins_hub_filter_files,
-        )
     Row(
         modifier =
-            Modifier
+            modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
                 .selectableGroup()
                 .testTag("plugins_filter_chips"),
         horizontalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
-        chips.forEach { (category, labelRes) ->
+        PLUGINS_FILTER_CHIPS.forEach { (category, labelRes) ->
             DuaChip(
                 label = stringResource(labelRes),
                 selected = category == selected,
@@ -1493,6 +1527,7 @@ private fun PluginCard(
     busy: Boolean,
     onOpen: () -> Unit,
     onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val scheme = MaterialTheme.colorScheme
@@ -1503,7 +1538,7 @@ private fun PluginCard(
         color = scheme.surface,
         border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, scheme.outlineVariant),
         modifier =
-            Modifier
+            modifier
                 .fillMaxWidth()
                 .semantics { contentDescription = openCd }
                 .testTag("plugin_card_" + item.id),
