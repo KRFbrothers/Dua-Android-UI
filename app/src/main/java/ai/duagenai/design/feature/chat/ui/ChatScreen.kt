@@ -5,6 +5,7 @@ import ai.duagenai.design.core.common.DUA_AI_TITLE
 import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.common.isOfficialAgentThread
 import ai.duagenai.design.core.common.shownChatTitle
+import ai.duagenai.design.core.data.ChatChannel
 import ai.duagenai.design.core.data.ChatDataSource
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.ConversationsDataSource
@@ -416,6 +417,8 @@ fun ChatScreen(
     onOpenTasks: (() -> Unit)? = null,
     /** Rule-based suggestions for an empty chat (`DuaFeatures.ruleSuggestions`); empty keeps the fixed starters. */
     ruleSuggestions: List<RuleSuggestion> = emptyList(),
+    /** The owner's channel this chat belongs to: while it is empty, [ChannelWelcome] takes the starters' place. */
+    welcomeChannel: ChatChannel? = null,
     /** Opens a canvas card under Dua AI's reply: the artifact in Space, or Memory. Null draws the cards without a tap. */
     onOpenSpaceSave: ((SpaceSavedEvent) -> Unit)? = null,
     /** Sends one of Dua AI's quick replies (Duet touch guide 8-9) as the user's next message. */
@@ -1135,6 +1138,16 @@ fun ChatScreen(
                                         signInContentDescription = stringResource(R.string.action_sign_in),
                                         modifier = Modifier.fillParentMaxHeight().fillMaxWidth(),
                                         testTag = "chat_history_error",
+                                    )
+                                }
+
+                                welcomeChannel != null -> {
+                                    ChannelWelcome(
+                                        channel = welcomeChannel,
+                                        onPick = { prompt ->
+                                            followBottom = true
+                                            onQuickReply(prompt)
+                                        },
                                     )
                                 }
 

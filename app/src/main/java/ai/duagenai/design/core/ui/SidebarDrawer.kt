@@ -516,7 +516,7 @@ private val DrawerIconColumn = 32.dp
 private val ChannelTileIconSize = 18.dp
 
 /** How much of a channel's own colour fills its tile. */
-private const val CHANNEL_TILE_ALPHA = 0.16f
+internal const val CHANNEL_TILE_ALPHA = 0.16f
 
 /** Rows fade out just below the name pill and above the footer; at rest the first and last row are clear of it. */
 private val DrawerListTopFade = 16.dp

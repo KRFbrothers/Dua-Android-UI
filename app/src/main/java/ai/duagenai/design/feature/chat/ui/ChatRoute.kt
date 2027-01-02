@@ -2,6 +2,7 @@ package ai.duagenai.design.feature.chat.ui
 
 import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.R
+import ai.duagenai.design.core.data.ChatChannel
 import ai.duagenai.design.core.data.ChatDataSource
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.ConversationsDataSource
@@ -102,6 +103,8 @@ fun ChatRoute(
     onOpenSpaceSave: ((SpaceSavedEvent) -> Unit)? = null,
     /** Rule-based suggestions for an empty chat; the caller fills them only for Dua AI chats. */
     ruleSuggestions: List<RuleSuggestion> = emptyList(),
+    /** The owner's channel this chat belongs to, for its welcome while it is empty; null in every other chat. */
+    welcomeChannel: ChatChannel? = null,
     /** Non-null while signed out: opens sign in, which the chat then asks for. */
     onSignIn: (() -> Unit)? = null,
 ) {
@@ -375,6 +378,7 @@ fun ChatRoute(
         onCancelPlan = viewModel::cancelPlan,
         onOpenTasks = onOpenTasks,
         ruleSuggestions = ruleSuggestions,
+        welcomeChannel = welcomeChannel,
         onOpenSpaceSave = onOpenSpaceSave,
         onQuickReply = { reply -> viewModel.send(reply, skills) },
         onSignIn = onSignIn,

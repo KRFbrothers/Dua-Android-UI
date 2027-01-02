@@ -1,6 +1,7 @@
 package ai.duagenai.design.feature.chat.ui
 
 import ai.duagenai.design.R
+import ai.duagenai.design.core.data.ChatChannel
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
@@ -8,19 +9,26 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TodayPanelColors
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.SavedMessage
+import ai.duagenai.design.core.ui.CHANNEL_TILE_ALPHA
+import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
+import ai.duagenai.design.core.ui.channelIconRes
+import ai.duagenai.design.core.ui.channelTint
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -31,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -382,6 +391,84 @@ internal fun ChatStarters(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+        }
+    }
+}
+
+/**
+ * A channel with no message yet (owner decision 2 Jan 2027): its icon, hello, its purpose when it has one,
+ * and one button that asks Dua for tasks that fit. The prompt carries the name and the purpose, because the
+ * engine is not told the purpose of the channel it answers in.
+ */
+@Composable
+internal fun ChannelWelcome(
+    channel: ChatChannel,
+    onPick: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val scheme = MaterialTheme.colorScheme
+    val title = channel.title.ifBlank { stringResource(R.string.drawer_channel_untitled) }
+    val purpose = channel.subtitle.trim()
+    val prompt =
+        if (purpose.isEmpty()) {
+            stringResource(R.string.channel_welcome_prompt, title)
+        } else {
+            stringResource(R.string.channel_welcome_prompt_purpose, title, purpose)
+        }
+    Column(
+        modifier = modifier.fillMaxWidth().padding(horizontal = spacing.xs).testTag("channel_welcome"),
+        verticalArrangement = Arrangement.spacedBy(spacing.s20),
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = channelTint(channel.color).copy(alpha = CHANNEL_TILE_ALPHA),
+            modifier = Modifier.size(56.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    painter = painterResource(channelIconRes(channel.icon)),
+                    contentDescription = null,
+                    tint = channelTint(channel.color),
+                    modifier = Modifier.size(28.dp),
+                )
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(spacing.smd)) {
+            Text(
+                text = stringResource(R.string.channel_welcome_title, title),
+                style = DuaGenAITextStyles.innerTitle,
+                color = scheme.onBackground,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                text = stringResource(R.string.channel_welcome_body),
+                style = DuaGenAITextStyles.chatReply,
+                color = scheme.onBackground,
+            )
+        }
+        if (purpose.isNotEmpty()) {
+            Column(Modifier.testTag("channel_welcome_purpose")) {
+                HorizontalDivider(color = teamilyPalette().border)
+                Column(
+                    modifier = Modifier.padding(vertical = spacing.s14),
+                    verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                ) {
+                    Text(
+                        text = stringResource(R.string.new_channel_purpose),
+                        style = DuaGenAITextStyles.supportingText,
+                        color = scheme.onSurfaceVariant,
+                    )
+                    Text(text = purpose, style = DuaGenAITextStyles.chatReply, color = scheme.onBackground)
+                }
+                HorizontalDivider(color = teamilyPalette().border)
+            }
+        }
+        DuaButton(
+            onClick = { onPick(prompt) },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("channel_welcome_suggest"),
+        ) {
+            Text(stringResource(R.string.channel_welcome_suggest))
         }
     }
 }
