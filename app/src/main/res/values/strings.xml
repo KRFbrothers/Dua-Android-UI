@@ -214,7 +214,7 @@
     <string name="chat_memory_save">Save</string>
     <string name="chat_memory_not_now">Not now</string>
     <string name="chat_memory_saved">Saved to Memory</string>
-    <string name="chat_memory_save_failed">Could not save to Memory. Try again.</string>
+    <string name="chat_memory_save_failed">Could not save to Memory because the server did not respond. Retry when ready.</string>
     <string name="chat_thinking">Thinking...</string>
     <string name="chat_thought_process">Thought process</string>
     <string name="chat_thoughts_expand_cd">Expand thoughts</string>
@@ -229,7 +229,7 @@
     <string name="chat_not_sent_offline">No internet. Your message hasn\'t been sent.</string>
     <string name="chat_reply_empty">Dua sent an empty reply. Tap Retry.</string>
     <string name="chat_reply_interrupted">The reply stopped before it finished. Please try again.</string>
-    <string name="chat_reply_failed">Something went wrong with this reply. Tap Retry.</string>
+    <string name="chat_reply_failed">Dua could not finish this reply due to a connection or server error. Tap Retry or edit your prompt.</string>
     <string name="chat_sign_in_required">Sign in from Settings to send messages.</string>
     <string name="chat_approval_badge">Approval needed</string>
     <string name="chat_approval_approve">Approve</string>
@@ -242,7 +242,7 @@
     <string name="chat_approval_hide_diff">Hide diff</string>
     <string name="chat_approval_diff_truncated">Diff preview truncated</string>
     <string name="chat_approval_expires_min">Expires in %1$d min</string>
-    <string name="chat_approval_error_generic">Couldn\'t submit that decision. Please try again.</string>
+    <string name="chat_approval_error_generic">Could not submit your decision because the request did not reach Dua. Check your connection and retry.</string>
     <!-- Voice Dictation & Voice Note Recording -->
     <string name="voice_dictate_prompt">Speak to type…</string>
     <string name="voice_dictate_unavailable">Speech recognition is not available on this device</string>
@@ -277,7 +277,7 @@
     <string name="voice_live_connecting">Connecting…</string>
     <string name="voice_live_speaking">Dua is speaking…</string>
     <string name="voice_live_ended">Call ended</string>
-    <string name="voice_live_error">Live Voice could not connect. Try again.</string>
+    <string name="voice_live_error">Live Voice could not connect to the voice server. Check your connection and tap Reconnect.</string>
     <string name="voice_live_limit_reached">Camera calls stop at 2 minutes. Tap to continue.</string>
     <string name="voice_live_reconnect">Reconnect</string>
     <string name="voice_live_camera_permission_needed">Allow camera access to use camera vision.</string>
@@ -354,7 +354,7 @@
     <string name="chat_photo_position">%1$d / %2$d</string>
     <string name="chat_photo_save_cd">Save photo</string>
     <string name="chat_photo_saved">Saved to your gallery</string>
-    <string name="chat_photo_save_failed">Could not save the photo. Try again.</string>
+    <string name="chat_photo_save_failed">Could not save the photo to your device storage. Check storage access and retry.</string>
     <string name="chat_photo_share_cd">Share photo</string>
     <string name="chat_attachment_camera_chip">camera_photo</string>
     <string name="chat_attachment_read_failed">Couldn\'t attach that file</string>
@@ -509,7 +509,14 @@
     <string name="space_new_title">New</string>
     <string name="space_filter_show">Show</string>
     <string name="space_filter_show_count">Show %1$d</string>
-    <string name="space_load_failed_body">Check your internet, then try again.</string>
+    <string name="space_load_failed_body">Could not reach Dua to load your Space. Check your connection and tap Retry.</string>
+    <string name="failure_cause_offline">No internet connection. Reconnect and tap Retry.</string>
+    <string name="failure_cause_timeout">The request took too long to respond. Tap Retry to try again.</string>
+    <string name="failure_cause_auth">Your session or tool connection expired. Sign in or reconnect to continue.</string>
+    <string name="failure_cause_server">Dua\'s server is temporarily unavailable. Wait a moment and tap Retry.</string>
+    <string name="failure_cause_audio_focus">Another app or call is using your microphone. Pause other audio and tap Reconnect.</string>
+    <string name="failure_cause_session_limit">You reached the current session or daily usage limit. Start a new session or try again later.</string>
+    <string name="failure_cause_unknown">Something went wrong while completing your request. Tap Retry.</string>
     <string name="space_signed_out_title">Sign in to see your Space</string>
     <string name="space_signed_out_body">Your canvases and memories are saved in your account.</string>
     <string name="memory_load_failed_title">Could not load your memories</string>
@@ -1395,7 +1402,7 @@
     <string name="tasks_new_sheet_details_label">Details (optional)</string>
     <string name="tasks_new_sheet_details_hint">Context, steps or what done looks like</string>
     <string name="tasks_new_sheet_create">Create task</string>
-    <string name="tasks_create_failed">Could not create task. Try again.</string>
+    <string name="tasks_create_failed">Could not create this task because the server did not respond. Check your connection and retry.</string>
     <string name="tasks_creating_cd">Creating task</string>
     <string name="tasks_empty">Write a task in the box below. Dua plans it, and you start it when you want.</string>
     <string name="tasks_empty_title">No tasks yet</string>
@@ -1524,7 +1531,7 @@
     <string name="chat_answered_show_names">Show sub-agent names</string>
     <string name="chat_answered_hide_names">Hide sub-agent names</string>
     <string name="chat_feedback_saved">Feedback saved</string>
-    <string name="chat_feedback_failed">Could not send feedback. Try again.</string>
+    <string name="chat_feedback_failed">Could not send your feedback due to a connection issue. Tap Retry later.</string>
     <string name="chat_task_history_title">Task history</string>
     <string name="chat_task_history_empty">No tasks yet. Create one in Tasks or tap New task.</string>
     <string name="tasks_action_start">Start</string>
@@ -1532,7 +1539,7 @@
     <string name="tasks_action_open_studio">Open Studio</string>
     <string name="tasks_action_new_task">New task</string>
     <string name="tasks_created">Task queued</string>
-    <string name="tasks_action_failed">Could not update task. Try again.</string>
+    <string name="tasks_action_failed">Could not update this task because the request failed. Tap Retry to try again.</string>
     <string name="plan_card_planning">Planning</string>
     <string name="plan_card_running">Running</string>
     <string name="plan_card_cancelled">Cancelled</string>
@@ -1675,11 +1682,11 @@
     <string name="space_loading_cd">Loading Space</string>
     <string name="space_open_source_chat">Open source chat</string>
     <string name="memory_mark_all_read">Mark all memories read</string>
-    <string name="memory_mark_all_read_failed">Could not mark memories as read. Try again.</string>
+    <string name="memory_mark_all_read_failed">Could not mark all memories as read due to a connection issue. Tap Retry.</string>
     <!-- Space audit fixes (14 Dec 2026) -->
     <string name="space_owner_only_title">Space is for the owner only</string>
     <string name="space_owner_only_body">Canvases and Memory are the private space of the Dua owner. Your chats and groups keep working as before.</string>
-    <string name="memory_mark_read_failed">Could not mark the memory as read. Try again.</string>
+    <string name="memory_mark_read_failed">Could not mark this memory as read due to a connection issue. Tap Retry.</string>
     <string name="artifacts_bookmark_add_cd">Pin %1$s</string>
     <string name="artifacts_bookmark_remove_cd">Unpin %1$s</string>
     <string name="chat_space_saved_artifact">Saved to Canvases</string>
