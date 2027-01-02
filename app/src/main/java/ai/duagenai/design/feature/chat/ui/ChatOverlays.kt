@@ -16,7 +16,6 @@ import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.ui.AgentModeOption
 import ai.duagenai.design.core.ui.ComposerAgentModeSheet
-import ai.duagenai.design.core.ui.ComposerMcpSheet
 import ai.duagenai.design.core.ui.ComposerPlusSheet
 import ai.duagenai.design.core.ui.ComposerSheet
 import ai.duagenai.design.core.ui.ComposerSkillsSheet
@@ -918,6 +917,8 @@ internal fun ChatComposerSheetsHost(
     onSelectEngineRuntime: (EngineRuntime?) -> Unit = {},
     readingMode: ReadingMode = ReadingMode.Default,
     onSelectReadingMode: ((ReadingMode) -> Unit)? = null,
+    /** The signed-out Connectors page's button; null hides it. */
+    onSignIn: (() -> Unit)? = null,
 ) {
     val automatePrompts =
         mapOf(
@@ -1024,29 +1025,18 @@ internal fun ChatComposerSheetsHost(
         }
 
         ComposerSheet.Mcp -> {
-            ComposerMcpSheet(
+            ConnectorsDialog(
                 connectors = uiState.connectors.orEmpty(),
-                emptyNote =
-                    stringResource(
-                        when (uiState.connectorsLoadState) {
-                            ConnectorsLoadState.SignedOut -> R.string.plugins_sign_in
-
-                            ConnectorsLoadState.Failed -> R.string.plugins_load_failed
-
-                            ConnectorsLoadState.Idle,
-                            ConnectorsLoadState.Loading,
-                            -> R.string.plugins_loading
-
-                            ConnectorsLoadState.Loaded -> R.string.mcp_none_configured
-                        },
-                    ),
-                onRetry =
-                    if (uiState.connectorsLoadState == ConnectorsLoadState.Failed) {
-                        onLoadConnectors
-                    } else {
-                        null
+                load = uiState.connectorsLoadState,
+                onRetry = onLoadConnectors,
+                onSignIn =
+                    onSignIn?.let { signIn ->
+                        {
+                            onSheetChange(ComposerSheet.None)
+                            signIn()
+                        }
                     },
-                onDismiss = { onSheetChange(ComposerSheet.None) },
+                onClose = { onSheetChange(ComposerSheet.None) },
             )
         }
 

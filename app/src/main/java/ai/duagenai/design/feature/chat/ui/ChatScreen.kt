@@ -126,7 +126,7 @@ import kotlinx.coroutines.launch
  *  -----------------------------------------
  *  The thread's composer is [ChatBar] (ChatBar.kt):
  *  `+` opens ComposerPlusSheet (Quick Actions), which hands off to
- *  ComposerSkillsSheet / ComposerMcpSheet; Mic triggers speech dictation; the
+ *  ComposerSkillsSheet / ConnectorsDialog; Mic triggers speech dictation; the
  *  trailing action morphs between Voice Live, Send, and Stop while Agent's
  *  reply is pending (`agentTyping`).
  *
@@ -1338,6 +1338,7 @@ fun ChatScreen(
         onShowComingSoon = showComingSoon,
         readingMode = readingMode,
         onSelectReadingMode = onSelectReadingMode,
+        onSignIn = onSignIn,
     )
 
     ChatThreadSheetsHost(

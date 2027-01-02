@@ -4,7 +4,7 @@ What each screen of the app shows today and how the code is wired. `AGENTS.md` i
 
 ## Where things are
 
-258 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
+259 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
 
 Shared code:
 - 3 in `core/auth/`: the session token, its encrypted store, and the shared session wiper.
@@ -18,9 +18,9 @@ Shared code:
 - 40 in `core/ui/`: composables that more than one feature uses.
 - 7 in `nav/`: `DuaNavKeys.kt`, `DuaGenAINavHost.kt`, `AdaptiveDualPane.kt`, `AppShellViewModel.kt` and the entries they share.
 
-Features, 143 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
+Features, 144 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
 - 10 in `feature/home/`: Dua home, Agents chats, Chat history, the Everything Hub and the dock.
-- 28 in `feature/chat/`: the chat thread.
+- 29 in `feature/chat/`: the chat thread.
 - 7 in `feature/tasks/`: All tasks, its "Can wait" group, the page of one task and a channel's own tasks.
 - 11 in `feature/artifacts/`: Space, Canvases.
 - 11 in `feature/memory/`: Space, Memory.

@@ -462,9 +462,6 @@
     <string name="create_agent_generating">Writing…</string>
     <string name="create_agent_generate_failed">Could not write the prompt. Try again.</string>
     <string name="create_agent_prompt_label">Agent prompt (you can edit it)</string>
-    <string name="mcp_servers_label">Connected servers</string>
-    <string name="mcp_none_configured">None configured</string>
-    <string name="mcp_builtin_tools">Built-in tools</string>
     <string name="artifacts_filter_by_type">Type</string>
     <string name="artifacts_filter_title">Filter canvases</string>
     <string name="artifacts_type_web_page">Web page</string>
@@ -753,9 +750,6 @@
     <string name="home_dock_open_cd">Show tabs</string>
     <string name="needs_you_cd">%1$s, Needs you</string>
     <string name="home_open_menu_cd">Open menu</string>
-    <string name="plugins_loading">Loading connected servers…</string>
-    <string name="plugins_load_failed">Could not load the connected servers.</string>
-    <string name="plugins_sign_in">Sign in to see the connected servers.</string>
     <string name="home_hero_cd">%1$s, %2$s</string>
     <string name="home_verified_cd">Verified</string>
     <!-- Sidebar TalkBack -->
@@ -1784,8 +1778,30 @@
     <string name="adk_tool_search_documents_desc">Search workspace reference documents and manuals</string>
     <!-- Composer sheets (ComposerSheets) -->
     <string name="composer_skills_sheet_title">Skills</string>
-    <string name="mcp_tools_title">Connected Tools</string>
-    <string name="mcp_capabilities_section">Connected &amp; Built-in Tools</string>
+    <!-- Connectors page (ConnectorsPage) -->
+    <string name="connectors_intro">Dua can use these apps in chat.</string>
+    <string name="connectors_loading_cd">Loading your apps</string>
+    <string name="connectors_empty_title">No apps connected yet</string>
+    <string name="connectors_empty_body">When an app is connected, it shows here.</string>
+    <string name="connectors_signed_out_title">Sign in to see your apps</string>
+    <string name="connectors_signed_out_body">The apps that Dua can use show here after you sign in.</string>
+    <string name="connectors_failed_title">Could not load your apps</string>
+    <string name="connectors_failed_body">Check your internet, then try again.</string>
+    <string name="connectors_built_in_title">Built-in tools</string>
+    <string name="connectors_built_in_summary">Search, images, memory and more</string>
+    <string name="connectors_built_in_intro">These come with Dua. There is nothing to connect.</string>
+    <string name="connectors_tool_search">Google Search</string>
+    <string name="connectors_tool_search_summary">Finds the latest on the web</string>
+    <string name="connectors_tool_web_page">Read a web page</string>
+    <string name="connectors_tool_web_page_summary">Opens a link and reads it for you</string>
+    <string name="connectors_tool_images">Make images</string>
+    <string name="connectors_tool_images_summary">Draws a picture from your words</string>
+    <string name="connectors_tool_calculations">Calculations</string>
+    <string name="connectors_tool_calculations_summary">Works out sums, tables and data</string>
+    <string name="connectors_tool_memory">Memory</string>
+    <string name="connectors_tool_memory_summary">Remembers what you say, for later chats</string>
+    <string name="connectors_tool_documents">Your documents</string>
+    <string name="connectors_tool_documents_summary">Finds answers in your files</string>
     <!-- Settings labels and summaries (SettingsScreen) -->
     <string name="settings_save_failed">Could not save setting. Try again.</string>
     <string name="settings_edit_profile_label">Edit profile</string>
