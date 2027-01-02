@@ -4,6 +4,8 @@ import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.network.LiveSocket
 import ai.duagenai.design.core.network.LiveSocketFactory
 import ai.duagenai.design.core.network.LiveSocketListener
+import ai.duagenai.design.core.ui.FailureCategory
+import ai.duagenai.design.core.ui.FailureRecoveryAction
 import ai.duagenai.design.feature.voice.data.LiveInteractionsProtocol
 import ai.duagenai.design.feature.voice.data.VoiceLiveAudioFormat
 import ai.duagenai.design.feature.voice.data.VoiceLiveMode
@@ -44,6 +46,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import java.io.IOException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -135,11 +139,13 @@ class VoiceLiveViewModelTest {
         val urls = mutableListOf<String>()
         val sockets = mutableListOf<FakeSocket>()
         val listeners = mutableListOf<LiveSocketListener>()
+        var failWith: Exception? = null
 
         override fun connect(
             url: String,
             listener: LiveSocketListener,
         ): LiveSocket {
+            failWith?.let { throw it }
             urls += url
             listeners += listener
             return FakeSocket().also { sockets += it }
@@ -1035,5 +1041,239 @@ class VoiceLiveViewModelTest {
 
             assertEquals(2, sessions.startedSessionModes.size)
             assertEquals(VoiceLivePhase.Failed, vm.uiState.value.phase)
+        }
+
+    @Test
+    fun `offline failure on session start and socket connect preserves Offline cause without leaking detail`() =
+        runTest(dispatcher) {
+            sessions.failWith = UnknownHostException("sensitive-host-name")
+            val vm = viewModel()
+            vm.start()
+            advanceUntilIdle()
+
+            val startFailure = vm.uiState.value
+            assertEquals(VoiceLivePhase.Failed, startFailure.phase)
+            assertEquals(FailureCategory.Offline, startFailure.failureCause?.category)
+            assertEquals(FailureRecoveryAction.CheckConnection, startFailure.failureCause?.recoveryAction)
+            assertNull(startFailure.errorMessage)
+            assertNull(startFailure.failureCause?.detail)
+            assertFalse(startFailure.toString().contains("sensitive-host-name"))
+
+            sessions.failWith = null
+            sockets.failWith = IOException("socket connect failed $token")
+            vm.reconnect()
+            advanceUntilIdle()
+
+            val socketFailure = vm.uiState.value
+            assertEquals(VoiceLivePhase.Failed, socketFailure.phase)
+            assertEquals(FailureCategory.Offline, socketFailure.failureCause?.category)
+            assertNull(socketFailure.errorMessage)
+            assertNull(socketFailure.failureCause?.detail)
+            assertFalse(socketFailure.toString().contains("SECRET"))
+        }
+
+    @Test
+    fun `timeout failure on session start and socket failure preserves Timeout cause`() =
+        runTest(dispatcher) {
+            sessions.failWith = ApiError(408, retryable = true, timedOut = true, userMessage = "Request timed out.")
+            val vm = viewModel()
+            vm.start()
+            advanceUntilIdle()
+
+            assertEquals(VoiceLivePhase.Failed, vm.uiState.value.phase)
+            assertEquals(
+                FailureCategory.Timeout,
+                vm.uiState.value.failureCause
+                    ?.category,
+            )
+            assertEquals(
+                FailureRecoveryAction.Retry,
+                vm.uiState.value.failureCause
+                    ?.recoveryAction,
+            )
+
+            sessions.failWith = null
+            vm.reconnect()
+            runCurrent()
+            sockets.listener.onFailure(SocketTimeoutException("read timed out $token"))
+            advanceUntilIdle()
+
+            val socketTimeout = vm.uiState.value
+            assertEquals(VoiceLivePhase.Failed, socketTimeout.phase)
+            assertEquals(FailureCategory.Timeout, socketTimeout.failureCause?.category)
+            assertNull(socketTimeout.errorMessage)
+            assertFalse(socketTimeout.toString().contains("SECRET"))
+        }
+
+    @Test
+    fun `auth failure on session start and protocol error preserves Auth cause with SignIn recovery`() =
+        runTest(dispatcher) {
+            sessions.failWith = ApiError(401, retryable = false, userMessage = "Sign in again.")
+            val vm = viewModel()
+            vm.start()
+            advanceUntilIdle()
+
+            val apiAuth = vm.uiState.value
+            assertEquals(VoiceLivePhase.Failed, apiAuth.phase)
+            assertEquals(FailureCategory.Auth, apiAuth.failureCause?.category)
+            assertEquals(FailureRecoveryAction.SignIn, apiAuth.failureCause?.recoveryAction)
+            assertEquals(false, apiAuth.failureCause?.retryable)
+
+            sessions.failWith = null
+            vm.setDuplexBetaEnabled(true)
+            vm.reconnect()
+            runCurrent()
+            sockets.listener.onOpen(sockets.socket)
+            sockets.listener.onMessage("""{"event_type":"interaction.connected"}""")
+            sockets.listener.onMessage("""{"event_type":"error","error":{"code":"unauthorized"}}""")
+            advanceUntilIdle()
+
+            val protocolAuth = vm.uiState.value
+            assertEquals(VoiceLivePhase.Failed, protocolAuth.phase)
+            assertEquals(FailureCategory.Auth, protocolAuth.failureCause?.category)
+            assertEquals(FailureRecoveryAction.SignIn, protocolAuth.failureCause?.recoveryAction)
+            assertNull(protocolAuth.failureCause?.detail)
+        }
+
+    @Test
+    fun `server error, pre-setup close, goAway, and reconnect required preserve Server cause`() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            vm.start()
+            runCurrent()
+            sockets.listener.onOpen(sockets.socket)
+            sockets.listener.onClosed(1011)
+            advanceUntilIdle()
+
+            val preSetupClose = vm.uiState.value
+            assertEquals(VoiceLivePhase.Failed, preSetupClose.phase)
+            assertEquals(FailureCategory.Server, preSetupClose.failureCause?.category)
+            assertEquals(FailureRecoveryAction.Reconnect, preSetupClose.failureCause?.recoveryAction)
+
+            vm.reconnect()
+            runCurrent()
+            sockets.listener.onOpen(sockets.socket)
+            sockets.listener.onMessage("""{"setupComplete":{}}""")
+            sockets.listener.onMessage("""{"goAway":{"timeLeft":"5s"}}""")
+            advanceUntilIdle()
+
+            val goAwayState = vm.uiState.value
+            assertEquals(VoiceLivePhase.Ended, goAwayState.phase)
+            assertEquals(VoiceLiveEndReason.ServerReconnect, goAwayState.endReason)
+            assertEquals(FailureCategory.Server, goAwayState.failureCause?.category)
+            assertEquals(FailureRecoveryAction.Reconnect, goAwayState.failureCause?.recoveryAction)
+
+            vm.setDuplexBetaEnabled(true)
+            vm.reconnect()
+            runCurrent()
+            sockets.listener.onOpen(sockets.socket)
+            sockets.listener.onMessage("""{"event_type":"interaction.connected"}""")
+            sockets.listener.onMessage("""{"event_type":"interaction.requires_reconnection"}""")
+            advanceUntilIdle()
+
+            val reconnectRequired = vm.uiState.value
+            assertEquals(VoiceLivePhase.Ended, reconnectRequired.phase)
+            assertEquals(VoiceLiveEndReason.ServerReconnect, reconnectRequired.endReason)
+            assertEquals(FailureCategory.Server, reconnectRequired.failureCause?.category)
+        }
+
+    @Test
+    fun `audio focus acquire failure, focus failed, and permanent focus loss preserve AudioFocus cause`() =
+        runTest(dispatcher) {
+            audioSession.acquireResult = false
+            val vm = viewModel()
+            vm.start()
+            runCurrent()
+            sockets.listener.onOpen(sockets.socket)
+            sockets.listener.onMessage("""{"setupComplete":{}}""")
+            advanceUntilIdle()
+
+            assertEquals(VoiceLivePhase.Failed, vm.uiState.value.phase)
+            assertEquals(
+                FailureCategory.AudioFocus,
+                vm.uiState.value.failureCause
+                    ?.category,
+            )
+            assertEquals(
+                FailureRecoveryAction.EndOtherAudio,
+                vm.uiState.value.failureCause
+                    ?.recoveryAction,
+            )
+
+            audioSession.acquireResult = true
+            vm.reconnect()
+            runCurrent()
+            sockets.listener.onOpen(sockets.socket)
+            sockets.listener.onMessage("""{"setupComplete":{}}""")
+            audioSession.listener!!.onFocusStateChanged(VoiceAudioFocusState.Failed)
+            advanceUntilIdle()
+
+            assertEquals(VoiceLivePhase.Failed, vm.uiState.value.phase)
+            assertEquals(
+                FailureCategory.AudioFocus,
+                vm.uiState.value.failureCause
+                    ?.category,
+            )
+
+            vm.reconnect()
+            runCurrent()
+            sockets.listener.onOpen(sockets.socket)
+            sockets.listener.onMessage("""{"setupComplete":{}}""")
+            audioSession.listener!!.onFocusStateChanged(VoiceAudioFocusState.Lost)
+            advanceUntilIdle()
+
+            assertEquals(VoiceLivePhase.Ended, vm.uiState.value.phase)
+            assertEquals(
+                FailureCategory.AudioFocus,
+                vm.uiState.value.failureCause
+                    ?.category,
+            )
+        }
+
+    @Test
+    fun `session limits distinguish camera 2-minute limit, audio session limit, and daily audio limit`() =
+        runTest(dispatcher) {
+            sessions.failWith =
+                ApiError(429, retryable = true, userMessage = "Daily live voice limit reached (30 min).")
+            val vm = viewModel()
+            vm.start(VoiceLiveMode.Audio)
+            advanceUntilIdle()
+
+            val dailyLimit = vm.uiState.value
+            assertEquals(VoiceLivePhase.Failed, dailyLimit.phase)
+            assertEquals(FailureCategory.SessionLimit, dailyLimit.failureCause?.category)
+            assertEquals(false, dailyLimit.failureCause?.retryable)
+            assertNull(dailyLimit.endReason)
+
+            sessions.failWith = null
+            sessions.maxSeconds = 5
+            vm.reconnect()
+            runCurrent()
+            sockets.listener.onOpen(sockets.socket)
+            sockets.listener.onMessage("""{"setupComplete":{}}""")
+            advanceTimeBy(5_001)
+            runCurrent()
+            advanceUntilIdle()
+
+            val audioLimit = vm.uiState.value
+            assertEquals(VoiceLivePhase.Ended, audioLimit.phase)
+            assertEquals(VoiceLiveMode.Audio, audioLimit.mode)
+            assertEquals(VoiceLiveEndReason.AudioSessionLimit, audioLimit.endReason)
+            assertEquals(FailureCategory.SessionLimit, audioLimit.failureCause?.category)
+
+            sessions.maxSeconds = 600
+            vm.setCameraOn(true)
+            runCurrent()
+            sockets.listener.onOpen(sockets.socket)
+            sockets.listener.onMessage("""{"setupComplete":{}}""")
+            advanceTimeBy(115_001)
+            runCurrent()
+            advanceUntilIdle()
+
+            val cameraLimit = vm.uiState.value
+            assertEquals(VoiceLivePhase.Ended, cameraLimit.phase)
+            assertEquals(VoiceLiveMode.Vision, cameraLimit.mode)
+            assertEquals(VoiceLiveEndReason.CameraTimeLimit, cameraLimit.endReason)
+            assertEquals(FailureCategory.SessionLimit, cameraLimit.failureCause?.category)
         }
 }
