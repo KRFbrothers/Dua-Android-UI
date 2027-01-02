@@ -372,7 +372,7 @@ internal fun rememberChannelInfoHeaderSpec(): HubMorphHeaderSpec {
             topBarHeight = 52.dp,
             topBarHorizontalPadding = spacing.md,
             topBarVerticalPadding = 2.dp,
-            useFrostedGlassChrome = false,
+            useFrostedGlassChrome = true,
             collapsedPillWidth = 146.dp,
             collapsedPillHeight = 48.dp,
             collapsedPillTopPadding = 2.dp,
