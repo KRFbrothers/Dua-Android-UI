@@ -373,4 +373,21 @@ class HubMorphHeaderTest {
         assertEquals(0f, axis().value(), 2f)
         assertEquals(initialHeroSize, compose.onNodeWithTag("channel_info_hero").fetchSemanticsNode().size)
     }
+
+    @Test
+    fun channelInfoHeaderSpecEnablesFrostedGlassChrome() {
+        var channelSpec: HubMorphHeaderSpec? = null
+
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                channelSpec = rememberChannelInfoHeaderSpec()
+            }
+        }
+        compose.waitForIdle()
+
+        assertTrue(
+            "Channel Hub header spec must enable frosted glass chrome",
+            requireNotNull(channelSpec).useFrostedGlassChrome,
+        )
+    }
 }
