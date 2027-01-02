@@ -1199,7 +1199,7 @@ class DuaGenAINavHostTest {
             )
         val lp = ai.duagenai.design.core.designsystem.TeamilyLightPalette
         val dp = ai.duagenai.design.core.designsystem.TeamilyDarkPalette
-        // Light primary #14452F (onPrimary #F2EFE9); dark primary #52C488 (onPrimary #0E0F10).
+        // Light primary #14452F (onPrimary #FFFFFF); dark primary #52C488 (onPrimary #0E0F10).
         org.junit.Assert.assertEquals(
             androidx.compose.ui.graphics
                 .Color(0xFF14452F),
@@ -1212,7 +1212,7 @@ class DuaGenAINavHostTest {
         )
         org.junit.Assert.assertEquals(
             androidx.compose.ui.graphics
-                .Color(0xFFF2EFE9),
+                .Color(0xFFFFFFFF),
             light.onPrimary,
         )
         org.junit.Assert.assertEquals(

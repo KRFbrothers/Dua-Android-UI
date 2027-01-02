@@ -53,10 +53,10 @@ class FrostedChromeTest {
 
     @Test
     fun glassFallbacks_andChromeActive_matchPrototype() {
-        assertEquals(Color(0xB8FAF8F3), TeamilyLightPalette.bgGlass)
-        assertEquals(Color(0xE0FAF8F3), TeamilyLightPalette.bgGlassSafe)
-        assertEquals(Color(0xF5FAF8F3), TeamilyLightPalette.bgGlassA11y)
-        assertEquals(Color(0xB8E1EAE3), TeamilyLightPalette.chromeActive)
+        assertEquals(Color(0xB8FFFFFF), TeamilyLightPalette.bgGlass)
+        assertEquals(Color(0xE0FFFFFF), TeamilyLightPalette.bgGlassSafe)
+        assertEquals(Color(0xF5FFFFFF), TeamilyLightPalette.bgGlassA11y)
+        assertEquals(Color(0xB8DCE8DF), TeamilyLightPalette.chromeActive)
         assertEquals(Color(0xAD181A1C), TeamilyDarkPalette.bgGlass)
         assertEquals(Color(0xE0181A1C), TeamilyDarkPalette.bgGlassSafe)
         assertEquals(Color(0xFF181A1C), TeamilyDarkPalette.bgGlassA11y)
