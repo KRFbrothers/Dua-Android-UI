@@ -23,6 +23,7 @@ import ai.duagenai.design.core.ui.DuaTextButton
 import ai.duagenai.design.core.ui.RequestAudioPermissionOnOpen
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.rememberAudioPermission
+import ai.duagenai.design.core.ui.rememberDuaHaptics
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -151,6 +152,7 @@ fun VoiceLiveScreen(
     var showSettingsSheet by rememberSaveable { mutableStateOf(false) }
 
     val reduceMotion = rememberReduceMotion()
+    val haptics = rememberDuaHaptics()
 
     Box(
         modifier =
@@ -191,7 +193,11 @@ fun VoiceLiveScreen(
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
                 DuaIconButton(
-                    onClick = { onSpeakerMutedChange(!isSpeakerMuted) },
+                    onClick = {
+                        val nextSpeakerMuted = !isSpeakerMuted
+                        haptics.toggle(!nextSpeakerMuted)
+                        onSpeakerMutedChange(nextSpeakerMuted)
+                    },
                     contentDescription = stringResource(R.string.voice_live_speaker_cd),
                     selected = !isSpeakerMuted,
                 ) {
@@ -207,7 +213,10 @@ fun VoiceLiveScreen(
                     )
                 }
                 DuaIconButton(
-                    onClick = onCaptionsToggle,
+                    onClick = {
+                        haptics.toggle(!isCaptionsOn)
+                        onCaptionsToggle()
+                    },
                     contentDescription =
                         stringResource(
                             if (isCaptionsOn) {
@@ -250,7 +259,10 @@ fun VoiceLiveScreen(
                 VoiceLiveCameraIndicator(
                     facing = uiState.cameraFacing,
                     secondsLeft = uiState.visionSecondsLeft,
-                    onSwitchCamera = onSwitchCamera,
+                    onSwitchCamera = {
+                        haptics.virtualKey()
+                        onSwitchCamera()
+                    },
                 )
             }
 
@@ -376,7 +388,10 @@ fun VoiceLiveScreen(
                     if (canStart) {
                         Spacer(Modifier.height(16.dp))
                         DuaButton(
-                            onClick = onStart,
+                            onClick = {
+                                haptics.confirm()
+                                onStart()
+                            },
                             modifier =
                                 Modifier
                                     .minTouchTarget()
@@ -410,7 +425,10 @@ fun VoiceLiveScreen(
                         Spacer(Modifier.height(16.dp))
                         DuaButton(
                             variant = DuaButtonVariant.Tonal,
-                            onClick = onReconnect,
+                            onClick = {
+                                haptics.confirm()
+                                onReconnect()
+                            },
                             modifier =
                                 Modifier
                                     .minTouchTarget()
@@ -530,7 +548,10 @@ fun VoiceLiveScreen(
                     // 1. Camera toggle
                     VoiceDockItem(label = stringResource(R.string.voice_live_video_label), active = isCameraOn) {
                         DuaIconButton(
-                            onClick = onCameraToggle,
+                            onClick = {
+                                haptics.toggle(!isCameraOn)
+                                onCameraToggle()
+                            },
                             contentDescription = stringResource(R.string.voice_live_camera_cd),
                             selected = isCameraOn,
                         ) {
@@ -553,9 +574,12 @@ fun VoiceLiveScreen(
                         DuaIconButton(
                             onClick = {
                                 if (!micPermission.granted) {
+                                    haptics.virtualKey()
                                     micPermission.request()
                                 } else {
-                                    onMicMutedChange(!isMicMuted)
+                                    val nextMicMuted = !isMicMuted
+                                    haptics.toggle(!nextMicMuted)
+                                    onMicMutedChange(nextMicMuted)
                                 }
                             },
                             contentDescription = stringResource(R.string.voice_live_mic_cd),
@@ -583,8 +607,10 @@ fun VoiceLiveScreen(
                                     .size(48.dp)
                                     .clip(CircleShape)
                                     .background(MaterialTheme.colorScheme.error)
-                                    .clickable(role = Role.Button, onClick = onBack)
-                                    .semantics { contentDescription = endCd },
+                                    .clickable(role = Role.Button) {
+                                        haptics.reject()
+                                        onBack()
+                                    }.semantics { contentDescription = endCd },
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
@@ -625,7 +651,10 @@ fun VoiceLiveScreen(
                         title = stringResource(R.string.voice_live_duplex_title),
                         summary = stringResource(R.string.voice_live_duplex_subtitle),
                         checked = uiState.duplexBetaEnabled,
-                        onCheckedChange = onDuplexBetaChange,
+                        onCheckedChange = { enabled ->
+                            haptics.toggle(enabled)
+                            onDuplexBetaChange(enabled)
+                        },
                         modifier = Modifier.testTag("voice_live_duplex_toggle"),
                     )
                 }
