@@ -22,7 +22,6 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -415,12 +414,7 @@ fun ChatBar(
             }
         }
         val expandCorners = isMultiLine || contextChips.isNotEmpty()
-        val cornerRadius by animateDpAsState(
-            targetValue = if (expandCorners) 22.dp else 29.dp,
-            animationSpec = if (reduceMotion) snap() else spring(stiffness = Spring.StiffnessMediumLow),
-            label = "ComposerCornerRadius",
-        )
-        val composerShape = RoundedCornerShape(cornerRadius)
+        val composerShape = if (expandCorners) ComposerExpandedShape else ComposerSingleLineShape
         Surface(
             modifier =
                 Modifier
@@ -818,6 +812,10 @@ fun rememberDictation(
         }
     }
 }
+
+/** Cached discrete composer shapes so multi-line transitions do not rebuild Haze modifiers per frame. */
+private val ComposerSingleLineShape = RoundedCornerShape(29.dp)
+private val ComposerExpandedShape = RoundedCornerShape(22.dp)
 
 /** The chat bar's single trailing control. */
 private enum class TrailingAction { Voice, Send, Stop }

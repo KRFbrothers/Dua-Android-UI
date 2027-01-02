@@ -309,8 +309,8 @@ fun glassRim(preferOpaqueGlass: Boolean = rememberPreferOpaqueGlass()): BorderSt
  * The fill of floating glass chrome: [TeamilyPalette.bgGlassSafe] by default, or
  * [TeamilyPalette.bgGlassA11y] when reduced motion or high-contrast text is active,
  * over a blur of what [LocalGlassSource] scrolls behind it. Only the backdrop is blurred, never
- * this element's own text or icons. Without a source, or below Android 12, it uses the same fill
- * without the blur.
+ * this element's own text or icons. Without a source, when opaque glass is preferred, or below
+ * Android 12, it uses the same fill without the blur.
  *
  * Its edge is [glassRim].
  */
@@ -321,7 +321,8 @@ fun Modifier.frostedGlass(
     val preferOpaqueGlass = rememberPreferOpaqueGlass()
     val fill = frostedGlassFill(teamilyPalette(), preferOpaqueGlass)
     val rim = glassRim(preferOpaqueGlass)
-    val source = LocalGlassSource.current ?: return this.background(fill, shape).border(rim, shape)
+    val source = if (preferOpaqueGlass) null else LocalGlassSource.current
+    if (source == null) return this.background(fill, shape).border(rim, shape)
     return this
         .clip(shape)
         .hazeEffect(

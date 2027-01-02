@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -25,9 +27,11 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -232,5 +236,56 @@ class TeamilyEffectsTest {
         compose.onNodeWithText("COLUMN_ITEM").assertDoesNotExist()
         compose.onNodeWithText("ROW_ITEM").assertDoesNotExist()
         compose.onNodeWithText("BOX_ITEM").assertDoesNotExist()
+    }
+
+    @Test
+    fun frostedGlass_skipsHazeEffectWhenOpaqueOrWithoutSource_andAttachesByDefault() {
+        val resolver = compose.activity.contentResolver
+        val uri = Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE)
+        Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        Settings.Secure.putInt(resolver, "high_text_contrast_enabled", 0)
+
+        var provideSource by mutableStateOf(true)
+        var capturedModifier: Modifier = Modifier
+        val hazeState = HazeState(initialBlurEnabled = false)
+
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                CompositionLocalProvider(LocalGlassSource provides if (provideSource) hazeState else null) {
+                    capturedModifier = Modifier.frostedGlass(CircleShape)
+                    Box(modifier = capturedModifier.size(48.dp))
+                }
+            }
+        }
+        compose.waitForIdle()
+
+        fun hasHazeElement(modifier: Modifier): Boolean =
+            modifier.any { it.javaClass.name.startsWith("dev.chrisbanes.haze.") }
+
+        assertTrue(
+            "Default translucent frostedGlass with a source should attach Haze",
+            hasHazeElement(capturedModifier),
+        )
+
+        Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        resolver.notifyChange(uri, null)
+        ShadowLooper.idleMainLooper()
+        compose.waitForIdle()
+
+        assertFalse(
+            "Opaque accessibility glass must skip Haze blur pass",
+            hasHazeElement(capturedModifier),
+        )
+
+        Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        resolver.notifyChange(uri, null)
+        ShadowLooper.idleMainLooper()
+        provideSource = false
+        compose.waitForIdle()
+
+        assertFalse(
+            "frostedGlass without a LocalGlassSource must skip Haze",
+            hasHazeElement(capturedModifier),
+        )
     }
 }
