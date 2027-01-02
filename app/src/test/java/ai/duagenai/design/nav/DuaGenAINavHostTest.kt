@@ -1220,7 +1220,7 @@ class DuaGenAINavHostTest {
                 .Color(0xFF0E0F10),
             dark.onPrimary,
         )
-        org.junit.Assert.assertEquals(lp.bgLayerBase, light.surfaceContainerHigh)
+        org.junit.Assert.assertEquals(lp.surfaceRecessed, light.surfaceContainerHigh)
         org.junit.Assert.assertEquals(dp.bgElevated, dark.surfaceContainerHigh)
         val lightRoles =
             listOf(
