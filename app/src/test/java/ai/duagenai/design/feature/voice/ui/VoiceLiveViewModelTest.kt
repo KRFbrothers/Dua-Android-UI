@@ -1125,7 +1125,7 @@ class VoiceLiveViewModelTest {
             runCurrent()
             sockets.listener.onOpen(sockets.socket)
             sockets.listener.onMessage("""{"event_type":"interaction.connected"}""")
-            sockets.listener.onMessage("""{"event_type":"error","code":"unauthorized"}""")
+            sockets.listener.onMessage("""{"event_type":"error","error":{"code":"unauthorized"}}""")
             advanceUntilIdle()
 
             val protocolAuth = vm.uiState.value
