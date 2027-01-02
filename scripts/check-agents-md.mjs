@@ -587,14 +587,14 @@ claim("1", "pr-checks.yml runs standalone checksum-verified ktlint in kotlin-sty
   const rest = src.slice(start + 1);
   const nextJob = rest.search(/\n  [a-zA-Z0-9_-]+:\s*\n/);
   const job = nextJob >= 0 ? src.slice(start, start + 1 + nextJob) : src.slice(start);
-  const hasGuard = job.includes("github.event.changes.base != null");
+  const hasGuard = job.includes("    if: needs.changes.outputs.run_gradle == 'true'\n");
   const hasChecksum = /sha256sum\s+-c/.test(job);
   const hasKtlintRun = /ktlint\s+"app\/src\/\*\*\/\*\.kt"\s+"\*\*\/\*\.kts"/.test(job) && !/--baseline/.test(job);
   const noSdkOrGradle = !/setup-android|setup-gradle|gradlew/.test(job);
   const ok = hasGuard && hasChecksum && hasKtlintRun && noSdkOrGradle;
   return {
     ok,
-    expected: "base-change guard, sha256sum -c, baseline-free ktlint over app/src/**/*.kt and **/*.kts, no Android SDK or Gradle",
+    expected: "path-filter guard, sha256sum -c, baseline-free ktlint over app/src/**/*.kt and **/*.kts, no Android SDK or Gradle",
     actual: `guard=${hasGuard} checksum=${hasChecksum} ktlint=${hasKtlintRun} noSdkOrGradle=${noSdkOrGradle}`,
   };
 });
@@ -679,69 +679,62 @@ claim("2", "Compose BOM 2026.11.01", () =>
 );
 claim("2", "isMinifyEnabled is true", () => has("app/build.gradle.kts", "isMinifyEnabled = true"));
 claim("2", "pr-checks.yml runs minifyReleaseWithR8", () => has(".github/workflows/pr-checks.yml", ":app:minifyReleaseWithR8"));
-claim("1", "pr-checks.yml also runs when a PR is retargeted to main (edited)", () => {
-  const src = read(".github/workflows/pr-checks.yml");
-  const ok = /types:\s*\[[^\]]*\bedited\b[^\]]*\]/.test(src) && src.includes("github.event.changes.base != null");
-  return { ok, expected: "types include edited, base-change guard", actual: ok ? "present" : "missing" };
+// GitHub reads the newest run of a workflow on a commit and counts a skipped required check
+// as passed. So a title or description edit must start no run at all, and a required job
+// must carry its plain name and never be skipped on its own.
+const PR_WORKFLOWS = [
+  { path: ".github/workflows/pr-checks.yml", required: { "pr-checks-gate": "PR checks gate" } },
+  {
+    path: ".github/workflows/agents-md-check.yml",
+    required: { claims: "AGENTS.md claims", "secret-scan": "Secret scan" },
+  },
+];
+function workflowJob(src, jobName) {
+  const match = src.match(
+    new RegExp(`^  ${jobName}:\\r?\\n([\\s\\S]*?)(?=^  [a-zA-Z0-9_-]+:|(?![\\s\\S]))`, "m"),
+  );
+  return match ? match[1] : "";
+}
+function hasRequiredJobName(src, jobName, name) {
+  return workflowJob(src, jobName).split(/\r?\n/).includes(`    name: ${name}`);
+}
+claim("1", "a title or description edit starts neither PR workflow", () => {
+  const problems = PR_WORKFLOWS.filter(({ path }) => {
+    const code = read(path).split("\n").filter((l) => !/^\s*#/.test(l)).join("\n");
+    return !/^    types: \[opened, synchronize, reopened\]\r?$/m.test(code) || /\bedited\b/.test(code);
+  }).map(({ path }) => path);
+  return {
+    ok: problems.length === 0,
+    expected: "types are exactly opened, synchronize, reopened",
+    actual: problems.length === 0 ? "holds" : `other types: ${problems.join(", ")}`,
+  };
 });
-claim("1", "pr-checks.yml and agents-md-check.yml isolate non-base PR edits in concurrency and job guards", () => {
-  const workflows = [
-    {
-      path: ".github/workflows/pr-checks.yml",
-      jobs: ["changes", "unit-tests", "r8-release", "kotlin-style", "pr-checks-gate"],
-    },
-    {
-      path: ".github/workflows/agents-md-check.yml",
-      jobs: ["claims", "secret-scan"],
-    },
-  ];
+claim("1", "both PR workflows cancel the older run of the same PR", () => {
+  const problems = PR_WORKFLOWS.filter(({ path }) => {
+    const conc = read(path).match(/^concurrency:\r?\n((?:  [^\r\n]+\r?\n?)+)/m)?.[1] ?? "";
+    return !conc.includes("github.event.pull_request.number") || !/cancel-in-progress:\s*true/.test(conc);
+  }).map(({ path }) => path);
+  return {
+    ok: problems.length === 0,
+    expected: "a per-PR concurrency group with cancel-in-progress: true",
+    actual: problems.length === 0 ? "holds" : `missing: ${problems.join(", ")}`,
+  };
+});
+claim("1", "the 3 required checks carry their plain name and are never skipped", () => {
   const problems = [];
-  for (const wf of workflows) {
-    const src = read(wf.path);
-    const concMatch = src.match(/^concurrency:\r?\n((?:  [^\r\n]+\r?\n?)+)/m);
-    const conc = concMatch ? concMatch[1] : "";
-    const isolatesEdit =
-      conc.includes("github.event.action == 'edited'") &&
-      conc.includes("github.event.changes.base == null") &&
-      conc.includes("github.run_id") &&
-      /cancel-in-progress:\s*true/.test(conc);
-    if (!isolatesEdit) {
-      problems.push(`${wf.path}: concurrency does not isolate non-base edits`);
-    }
-    for (const jobName of wf.jobs) {
-      const jobRe = new RegExp(`^  ${jobName}:\\r?\\n([\\s\\S]*?)(?=^  [a-zA-Z0-9_-]+:|(?![\\s\\S]))`, "m");
-      const jobMatch = src.match(jobRe);
-      const jobBody = jobMatch ? jobMatch[1] : "";
-      if (!/^\s+if:[^\r\n]*github\.event\.changes\.base != null/m.test(jobBody)) {
-        problems.push(`${wf.path}: job ${jobName} missing base-change if guard`);
-      }
+  for (const { path, required } of PR_WORKFLOWS) {
+    const src = read(path);
+    for (const [jobName, name] of Object.entries(required)) {
+      if (!hasRequiredJobName(src, jobName, name)) problems.push(`${name}: name`);
+      const condition = workflowJob(src, jobName).match(/^    if: *(.*?)\r?$/m)?.[1];
+      const expected = jobName === "pr-checks-gate" ? "always()" : undefined;
+      if (condition !== expected) problems.push(`${name}: if is ${condition}`);
     }
   }
   return {
     ok: problems.length === 0,
-    expected: "both workflows isolate non-base edited runs in concurrency and guard all jobs with github.event.changes.base != null",
-    actual: problems.length === 0 ? "all present" : problems.join("; "),
-  };
-});
-// GitHub counts a skipped required check as passed, so a required job may carry its
-// required name only when it really runs, never on a title or description edit.
-function hasRequiredJobName(src, name) {
-  return src.includes(
-    `    name: \${{ (github.event.action != 'edited' || github.event.changes.base != null) && '${name}' || '${name} (title edit)' }}`,
-  );
-}
-claim("1", "a title edit never reports a skipped check under a required name", () => {
-  const prChecks = read(".github/workflows/pr-checks.yml");
-  const agentsCheck = read(".github/workflows/agents-md-check.yml");
-  const missing = [
-    [prChecks, "PR checks gate"],
-    [agentsCheck, "AGENTS.md claims"],
-    [agentsCheck, "Secret scan"],
-  ].filter(([src, name]) => !hasRequiredJobName(src, name)).map(([, name]) => name);
-  return {
-    ok: missing.length === 0,
-    expected: "the 3 required jobs use another name on a title or description edit",
-    actual: missing.length === 0 ? "holds" : `plain name: ${missing.join(", ")}`,
+    expected: "plain names, no job condition, and always() on the gate",
+    actual: problems.length === 0 ? "holds" : problems.join("; "),
   };
 });
 claim("3", "debug-apk-release.yml tries to publish up to 3 times and removes only its own draft", () => {
@@ -756,7 +749,7 @@ claim("1", "pr-checks.yml omits paths-ignore and defines PR checks gate", () => 
   const code = src.split("\n").filter((l) => !/^\s*#/.test(l)).join("\n");
   const noPathsIgnore = !/^\s*paths-ignore:/m.test(code);
   const hasFilter = /^\s*changes:\s*$/m.test(code) && code.includes("run_gradle");
-  const hasGate = hasRequiredJobName(code, "PR checks gate");
+  const hasGate = hasRequiredJobName(code, "pr-checks-gate", "PR checks gate");
   return {
     ok: noPathsIgnore && hasFilter && hasGate,
     expected: "no paths-ignore, changes path-filter job, and PR checks gate job",
@@ -1363,8 +1356,8 @@ claim("3", "AGENTS.md documents standalone ktlint, .githooks, Secret scan, Kotli
   const requiredInRepo = [
     ["pr-checks.yml ktlint command", prChecks.includes(ktlintCmd)],
     ["pr-checks.yml Kotlin style job", /^\s+name:\s*Kotlin style\s*$/m.test(prChecks)],
-    ["pr-checks.yml PR checks gate job", hasRequiredJobName(prChecks, "PR checks gate")],
-    ["agents-md-check.yml Secret scan job", hasRequiredJobName(agentsCheck, "Secret scan")],
+    ["pr-checks.yml PR checks gate job", hasRequiredJobName(prChecks, "pr-checks-gate", "PR checks gate")],
+    ["agents-md-check.yml Secret scan job", hasRequiredJobName(agentsCheck, "secret-scan", "Secret scan")],
     [".githooks/pre-commit opt-in command", preCommit.includes(hooksCmd)],
   ];
   const repoMissing = requiredInRepo.filter(([, present]) => !present).map(([label]) => label);
@@ -1407,8 +1400,8 @@ claim("3", "README.md CI summary matches workflow jobs and release outputs witho
   const repoChecks = [
     ["pr-checks.yml changes job", /^\s{2}changes:\s*$/m.test(prChecks)],
     ["pr-checks.yml kotlin-style job", /^\s{2}kotlin-style:\s*$/m.test(prChecks)],
-    ["pr-checks.yml PR checks gate", hasRequiredJobName(prChecks, "PR checks gate")],
-    ["agents-md-check.yml Secret scan", hasRequiredJobName(agentsCheck, "Secret scan")],
+    ["pr-checks.yml PR checks gate", hasRequiredJobName(prChecks, "pr-checks-gate", "PR checks gate")],
+    ["agents-md-check.yml Secret scan", hasRequiredJobName(agentsCheck, "secret-scan", "Secret scan")],
     ["debug-apk-release.yml test job", /^\s{2}test:\s*$/m.test(releaseWf)],
     ["debug-apk-release.yml assemblePerf", releaseWf.includes(":app:assemblePerf")],
     ["debug-apk-release.yml SHA256SUMS.txt", releaseWf.includes("SHA256SUMS.txt")],
