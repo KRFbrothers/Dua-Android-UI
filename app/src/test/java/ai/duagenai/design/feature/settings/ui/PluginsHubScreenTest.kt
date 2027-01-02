@@ -5,6 +5,7 @@ import ai.duagenai.design.core.data.InMemorySkillsDataSource
 import ai.duagenai.design.core.data.SkillsDataSource
 import ai.duagenai.design.core.data.SkillsRepository
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.LocalGlassSource
 import ai.duagenai.design.core.model.PluginCategory
 import ai.duagenai.design.core.model.PluginItem
 import ai.duagenai.design.core.model.PluginPage
@@ -14,6 +15,7 @@ import ai.duagenai.design.core.model.PluginType
 import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.ui.SKILL_SEARCH_DEBOUNCE_MS
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -28,6 +30,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -474,5 +477,29 @@ class PluginsHubScreenTest {
             assertFalse("Legacy copy in " + value, value.contains("friend", ignoreCase = true))
         }
         assertEquals("Search plugins & skills", resources.getString(R.string.plugins_hub_search_hint))
+    }
+
+    @Test
+    fun `honors injected LocalGlassSource without shadowing it`() {
+        setReduceMotion(true)
+        val plainGlass = HazeState(initialBlurEnabled = false)
+        val vm = SkillLibraryViewModel()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                CompositionLocalProvider(LocalGlassSource provides plainGlass) {
+                    SkillLibraryRoute(
+                        skillsRepository = SkillsRepository(FakePluginsSource()),
+                        onBack = {},
+                        viewModel = vm,
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("plugins_hub_list").assertIsDisplayed()
+        compose.onNodeWithTag("skill_library_back").assertIsDisplayed()
+        compose.onNodeWithTag("plugins_connected_pill").assertIsDisplayed()
+        compose.onNodeWithTag("plugins_search").assertIsDisplayed()
+        assertTrue(plainGlass.areas.isNotEmpty())
     }
 }
