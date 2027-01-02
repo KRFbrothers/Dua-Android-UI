@@ -85,15 +85,18 @@ class ConnectorsPageTest {
     }
 
     @Test
-    fun noAppsSaysSo() {
+    fun loadedShowsRealAppCatalog() {
         show(ConnectorsLoadState.Loaded)
-        compose.onNodeWithText(text(R.string.connectors_empty_title)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.connectors_app_web_search)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.connectors_app_github)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.connectors_app_google)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.connectors_app_gmail)).assertIsDisplayed()
     }
 
     @Test
-    fun connectedAppsShowByNameAndAreNotButtons() {
-        show(ConnectorsLoadState.Loaded, connectors = listOf("GitHub", "Notion"))
-        listOf("GitHub", "Notion").forEach {
+    fun mcpServersShowByNameAndAreNotButtons() {
+        show(ConnectorsLoadState.Loaded, connectors = listOf("Notion", "Linear"))
+        listOf("Notion", "Linear").forEach {
             compose.onNodeWithText(it).assertIsDisplayed().assert(hasClickAction().not())
         }
         compose.onNodeWithText(text(R.string.connectors_empty_title)).assertDoesNotExist()
