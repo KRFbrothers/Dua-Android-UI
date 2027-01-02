@@ -41,6 +41,11 @@ class TaskPageTest {
         compose.waitForIdle()
     }
 
+    private fun back() {
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+    }
+
     private val finished =
         DuaTask(
             id = "d",
@@ -93,9 +98,19 @@ class TaskPageTest {
 
     @Test
     fun backClosesThePageAndNotTheList() {
-        open(finished)
-        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        val now = System.currentTimeMillis()
+        val waiting = DuaTask(id = "q", title = "Plan the trip", state = DuaTaskState.Queued, createdAtMs = now)
+        var left = 0
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                DuaTasksRoute(load = { listOf(waiting) }, onBack = { left++ })
+            }
+        }
         compose.waitForIdle()
+        tap("task_row_q")
+        compose.onNodeWithTag("task_detail_view_sheet").assertExists()
+        back()
+        assertEquals(0, left)
         compose.onNodeWithTag("task_detail_view_sheet").assertDoesNotExist()
         compose.onNodeWithTag("tasks_screen_title").assertExists()
     }
