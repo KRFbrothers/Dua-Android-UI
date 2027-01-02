@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.Density
@@ -37,7 +38,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * Verifies WCAG 2.2 SC 1.4.4 (Resize Text) layout behavior across all eight audited
+ * Verifies WCAG 2.2 SC 1.4.4 (Resize Text) layout behavior across all nine audited
  * component families at both 100% (1.0f) and 200% (2.0f) font scale.
  */
 @RunWith(AndroidJUnit4::class)
@@ -411,5 +412,41 @@ class FontScaleLayoutTest {
         assertContainedVertically(card200, idBounds, "Overview ID")
         assertContainedVertically(card200, editBounds, "Overview Edit Profile")
         assertContainedVertically(card200, viewProfileBounds, "Overview View Public Profile")
+    }
+
+    // 9. Quick Actions sheet
+    @Test
+    fun quickActionSheet_tilesShareOneRowAtDefaultAndStandTwoInARowAt200Percent() {
+        var scale by mutableFloatStateOf(1.0f)
+        compose.setContent {
+            Box(Modifier.width(360.dp)) {
+                ScaledTheme(scale) {
+                    QuickActionSheetContent(onOpenSkills = {}, onOpenMcp = {}, onDismiss = {})
+                }
+            }
+        }
+        compose.waitForIdle()
+
+        fun bounds(label: String) = compose.onNodeWithContentDescription(label).getUnclippedBoundsInRoot()
+
+        for (tile in listOf("Photos", "Videos", "Files")) {
+            assertApprox(bounds("Camera").top, bounds(tile).top, "$tile at 1.0f")
+        }
+        assertApprox(88.dp, bounds("Camera").height, "Camera at 1.0f")
+        assertApprox(60.dp, bounds("Create").height, "Create at 1.0f")
+        assertStackedWithoutOverlap(bounds("Files"), bounds("Create"), "Files vs Create")
+
+        scale = 2.0f
+        compose.waitForIdle()
+
+        assertApprox(bounds("Camera").top, bounds("Photos").top, "Photos at 2.0f")
+        assertApprox(bounds("Videos").top, bounds("Files").top, "Files at 2.0f")
+        assertStackedWithoutOverlap(bounds("Camera"), bounds("Videos"), "Camera vs Videos")
+        val create = bounds("Create")
+        val name = compose.onNodeWithText("Create", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val summary =
+            compose.onNodeWithText("Image, document, slides", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertStackedWithoutOverlap(name, summary, "Create vs its line")
+        assertContainedVertically(create, summary, "Create's line")
     }
 }
