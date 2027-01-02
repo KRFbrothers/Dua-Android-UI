@@ -193,11 +193,16 @@ fun DuaTasksScreen(
     }
     // The task whose page is open; the page reads the live task from [load].
     var openTaskId by rememberSaveable { mutableStateOf<String?>(null) }
-    // A task asked for from outside (Global search): open its page once the list has it.
+    // The task another screen opened, such as Everything or Global search: its Back returns there, not to this list.
+    var outsideTaskId by rememberSaveable { mutableStateOf<String?>(null) }
+    // A task asked for from outside: open its page once the list has it.
     LaunchedEffect(openTaskRequest, load) {
         val requested = openTaskRequest ?: return@LaunchedEffect
         val loaded = load as? TasksLoad.Loaded ?: return@LaunchedEffect
-        if (loaded.tasks.any { it.id == requested }) openTaskId = requested
+        if (loaded.tasks.any { it.id == requested }) {
+            openTaskId = requested
+            outsideTaskId = requested
+        }
         onOpenTaskRequestHandled()
     }
     val closeSearch = {
@@ -437,7 +442,8 @@ fun DuaTasksScreen(
                     busy = task.id in busyTaskIds,
                     onAction = onTaskAction?.let { handler -> { action -> handler(task, action) } },
                     onOpenStudio = onOpenStudio?.let { handler -> { handler(task) } },
-                    onDismiss = { openTaskId = null },
+                    // The page stays up while the screen leaves, so the list never flashes past.
+                    onDismiss = { if (task.id == outsideTaskId) onBack() else openTaskId = null },
                 )
             }
         }
