@@ -566,6 +566,29 @@ class ChatViewModel(
         val run = replyRunner.stopReply()
         setStreaming(false)
         if (run != null) stopOnServer(conversationId = run.first, runId = run.second)
+        val unresolvedApprovalIds =
+            _uiState.value.pendingApprovals
+                .filter { it.resolutionStatus == null }
+                .map { it.id }
+        if (unresolvedApprovalIds.isNotEmpty()) {
+            _uiState.update { state ->
+                state.copy(
+                    pendingApprovals =
+                        state.pendingApprovals.map { approval ->
+                            if (approval.resolutionStatus == null) {
+                                approval.copy(
+                                    submitting = false,
+                                    resolutionStatus = "rejected",
+                                    errorMessage = null,
+                                )
+                            } else {
+                                approval
+                            }
+                        },
+                )
+            }
+            rejectApprovalsOnServer(unresolvedApprovalIds)
+        }
     }
 
     /** Runs outside [viewModelScope]: Stop on a chat's card closes this ViewModel right after [onStop]. */
@@ -581,6 +604,22 @@ class ChatViewModel(
                 throw e
             } catch (_: Exception) {
                 // The reply is already stopped here; at worst the server finishes and saves it.
+            }
+        }
+    }
+
+    /** Runs outside [viewModelScope]: Stop on a chat's card closes this ViewModel right after [onStop]. */
+    private fun rejectApprovalsOnServer(approvalIds: List<String>) {
+        val source = chatDataSource ?: remoteChat()
+        CoroutineScope(ioDispatcher).launch {
+            for (approvalId in approvalIds) {
+                try {
+                    source.submitAgentAction(approvalId = approvalId, approve = false)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // The chat is already stopped here; continue rejecting any remaining approvals.
+                }
             }
         }
     }

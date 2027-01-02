@@ -43,6 +43,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -4620,6 +4621,285 @@ class ChatViewModelTest {
                     .single()
                     .phase,
             )
+        }
+
+    @Test
+    fun `cancelling a running plan halts DuaTaskRunner and marks card cancelled`() =
+        runTest(dispatcher) {
+            val continueStarted = CompletableDeferred<Unit>()
+            var continueCancelled = false
+            val calls = mutableListOf<String>()
+            var saved: DuaTask? = null
+            val tasks =
+                object : DuaTasksClient {
+                    override suspend fun fetchAll(): List<DuaTask> = listOfNotNull(saved)
+
+                    override suspend fun fetchOne(taskId: String): DuaTask = saved!!
+
+                    override suspend fun create(
+                        prompt: String,
+                        requestId: String,
+                        conversationId: String?,
+                    ): DuaTask {
+                        calls += "create"
+                        return DuaTask(
+                            id = "task-1",
+                            title = "Trip plan",
+                            state = DuaTaskState.Queued,
+                            createdAtMs = 5L,
+                            prompt = prompt,
+                            steps = listOf("Step 1", "Step 2"),
+                        ).also { saved = it }
+                    }
+
+                    override suspend fun start(taskId: String): DuaTask {
+                        calls += "start:$taskId"
+                        return saved!!.copy(state = DuaTaskState.Running).also { saved = it }
+                    }
+
+                    override suspend fun cancel(taskId: String): DuaTask {
+                        calls += "cancel:$taskId"
+                        return saved!!.copy(state = DuaTaskState.Stopped).also { saved = it }
+                    }
+
+                    override suspend fun continueTask(taskId: String): DuaTask {
+                        calls += "continue:$taskId"
+                        continueStarted.complete(Unit)
+                        try {
+                            awaitCancellation()
+                        } catch (e: CancellationException) {
+                            continueCancelled = true
+                            throw e
+                        }
+                    }
+
+                    override suspend fun retry(taskId: String): DuaTask = saved!!
+                }
+            val vm =
+                viewModel(
+                    chatId = AGENT_CHAT_ID,
+                    tasks = tasks,
+                    taskRunner = DuaTaskRunner(tasks, backgroundScope) { "owner" },
+                    sessionToken = { "token" },
+                )
+            vm.createTaskPlan("pack")
+            advanceUntilIdle()
+            vm.startTask("task-1")
+            runCurrent()
+            continueStarted.await()
+            assertEquals(
+                PlanCardPhase.Running,
+                vm.uiState.value.planCards
+                    .single()
+                    .phase,
+            )
+
+            vm.cancelPlan("task-1")
+            advanceUntilIdle()
+
+            assertTrue(continueCancelled)
+            assertTrue("cancel:task-1" in calls)
+            val card =
+                vm.uiState.value.planCards
+                    .single()
+            assertEquals(PlanCardPhase.Cancelled, card.phase)
+            assertFalse(card.busy)
+        }
+
+    @Test
+    fun `startTask and cancelPlan toggle busy flag ignore duplicates and reset on error`() =
+        runTest(dispatcher) {
+            var startGate = CompletableDeferred<Unit>()
+            var cancelGate = CompletableDeferred<Unit>()
+            var failStart = true
+            var failCancel = true
+            val calls = mutableListOf<String>()
+            var saved: DuaTask? = null
+            val tasks =
+                object : DuaTasksClient {
+                    override suspend fun fetchAll(): List<DuaTask> = listOfNotNull(saved)
+
+                    override suspend fun fetchOne(taskId: String): DuaTask = saved!!
+
+                    override suspend fun create(
+                        prompt: String,
+                        requestId: String,
+                        conversationId: String?,
+                    ): DuaTask {
+                        calls += "create"
+                        return DuaTask(
+                            id = "task-1",
+                            title = "Trip plan",
+                            state = DuaTaskState.Queued,
+                            createdAtMs = 5L,
+                            prompt = prompt,
+                            steps = listOf("Step 1"),
+                        ).also { saved = it }
+                    }
+
+                    override suspend fun start(taskId: String): DuaTask {
+                        calls += "start:$taskId"
+                        startGate.await()
+                        if (failStart) throw IllegalStateException("start failed")
+                        return saved!!.copy(state = DuaTaskState.Running).also { saved = it }
+                    }
+
+                    override suspend fun cancel(taskId: String): DuaTask {
+                        calls += "cancel:$taskId"
+                        cancelGate.await()
+                        if (failCancel) throw IllegalStateException("cancel failed")
+                        return saved!!.copy(state = DuaTaskState.Stopped).also { saved = it }
+                    }
+
+                    override suspend fun continueTask(taskId: String): DuaTask = saved!!
+
+                    override suspend fun retry(taskId: String): DuaTask = saved!!
+                }
+            val vm =
+                viewModel(
+                    chatId = AGENT_CHAT_ID,
+                    tasks = tasks,
+                    sessionToken = { "token" },
+                )
+            vm.createTaskPlan("pack")
+            advanceUntilIdle()
+
+            // Start toggles busy = true, ignores duplicate start/cancel, and resets busy = false on error.
+            vm.startTask("task-1")
+            assertTrue(
+                vm.uiState.value.planCards
+                    .single()
+                    .busy,
+            )
+            vm.startTask("task-1")
+            vm.cancelPlan("task-1")
+            runCurrent()
+            assertEquals(listOf("create", "start:task-1"), calls)
+
+            startGate.complete(Unit)
+            advanceUntilIdle()
+            assertFalse(
+                vm.uiState.value.planCards
+                    .single()
+                    .busy,
+            )
+            assertEquals(
+                PlanCardPhase.Ready,
+                vm.uiState.value.planCards
+                    .single()
+                    .phase,
+            )
+
+            // Cancel toggles busy = true, ignores duplicate cancel, and resets busy = false on error.
+            vm.cancelPlan("task-1")
+            assertTrue(
+                vm.uiState.value.planCards
+                    .single()
+                    .busy,
+            )
+            vm.cancelPlan("task-1")
+            runCurrent()
+            assertEquals(listOf("create", "start:task-1", "cancel:task-1"), calls)
+
+            cancelGate.complete(Unit)
+            advanceUntilIdle()
+            assertFalse(
+                vm.uiState.value.planCards
+                    .single()
+                    .busy,
+            )
+            assertEquals(
+                PlanCardPhase.Ready,
+                vm.uiState.value.planCards
+                    .single()
+                    .phase,
+            )
+
+            // A subsequent cancel succeeds and resets busy = false.
+            failCancel = false
+            cancelGate = CompletableDeferred()
+            vm.cancelPlan("task-1")
+            assertTrue(
+                vm.uiState.value.planCards
+                    .single()
+                    .busy,
+            )
+            cancelGate.complete(Unit)
+            advanceUntilIdle()
+            val finalCard =
+                vm.uiState.value.planCards
+                    .single()
+            assertFalse(finalCard.busy)
+            assertEquals(PlanCardPhase.Cancelled, finalCard.phase)
+        }
+
+    @Test
+    fun `onStop rejects all unresolved pending approvals locally and on the server`() =
+        runTest(dispatcher) {
+            val submitted = mutableListOf<Pair<String, Boolean>>()
+            val source =
+                object : ChatDataSource {
+                    override suspend fun sendMessage(
+                        chatId: String,
+                        text: String,
+                        skills: Set<String>,
+                        history: List<SavedMessage>,
+                    ): String = "ok"
+
+                    override suspend fun streamMessage(
+                        chatId: String,
+                        text: String,
+                        skills: Set<String>,
+                        history: List<SavedMessage>,
+                        conversationId: String?,
+                        onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                        onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+                        onProgress: (ChatProgressEvent) -> Unit,
+                        onApproval: (PendingAgentApproval) -> Unit,
+                        agentMode: String?,
+                        files: List<ChatFilePayload>,
+                        onSuggestion: (AgentSuggestion) -> Unit,
+                        viaApi: Boolean,
+                        contextActions: List<String>,
+                        onMemoryFact: (String) -> Unit,
+                        onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                        thinkingLevel: String?,
+                        replyLanguage: String?,
+                    ): String {
+                        onApproval(PendingAgentApproval(id = "a1", tool = "github", title = "First"))
+                        onApproval(PendingAgentApproval(id = "a2", tool = "github", title = "Second"))
+                        onApproval(PendingAgentApproval(id = "a3", tool = "github", title = "Third"))
+                        return ""
+                    }
+
+                    override suspend fun submitAgentAction(
+                        approvalId: String,
+                        approve: Boolean,
+                    ): AgentActionResult {
+                        submitted += approvalId to approve
+                        return AgentActionResult(
+                            status = if (approve) "done" else "rejected",
+                            text = if (approve) "Done" else "Rejected",
+                        )
+                    }
+                }
+            val vm = viewModel(chatId = AGENT_CHAT_ID, source = source)
+            vm.send("Run actions", emptySet())
+            advanceUntilIdle()
+
+            // Resolve a1 first; leave a2 and a3 unresolved.
+            vm.reviewApproval("a1", approve = true)
+            advanceUntilIdle()
+            submitted.clear()
+
+            vm.onStop()
+            advanceUntilIdle()
+
+            val statuses =
+                vm.uiState.value.pendingApprovals
+                    .associate { it.id to it.resolutionStatus }
+            assertEquals(mapOf("a1" to "done", "a2" to "rejected", "a3" to "rejected"), statuses)
+            assertEquals(listOf("a2" to false, "a3" to false), submitted)
         }
 }
 

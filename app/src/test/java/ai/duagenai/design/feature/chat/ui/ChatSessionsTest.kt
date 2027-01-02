@@ -618,4 +618,130 @@ class ChatSessionsTest {
             val afterEndAll = openChat(mainChatId, retainWhenIdle = true, isDuaAiConversation = true)
             assertNotSame(afterForgetId, afterEndAll)
         }
+
+    @Test
+    fun `an unresolved approval during streaming shows NeedsYou ahead of Working`() =
+        runTest(dispatcher) {
+            val approval = PendingAgentApproval(id = "a1", tool = "github", title = "Create an issue")
+            val streamingWithApproval =
+                object : ChatDataSource {
+                    override suspend fun sendMessage(
+                        chatId: String,
+                        text: String,
+                        skills: Set<String>,
+                        history: List<SavedMessage>,
+                    ): String = "Jawab"
+
+                    override suspend fun streamMessage(
+                        chatId: String,
+                        text: String,
+                        skills: Set<String>,
+                        history: List<SavedMessage>,
+                        conversationId: String?,
+                        onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                        onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+                        onProgress: (ChatProgressEvent) -> Unit,
+                        onApproval: (PendingAgentApproval) -> Unit,
+                        agentMode: String?,
+                        files: List<ChatFilePayload>,
+                        onSuggestion: (AgentSuggestion) -> Unit,
+                        viaApi: Boolean,
+                        contextActions: List<String>,
+                        onMemoryFact: (String) -> Unit,
+                        onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                        thinkingLevel: String?,
+                        replyLanguage: String?,
+                    ): String {
+                        onApproval(approval)
+                        gate.await()
+                        return "Jawab"
+                    }
+
+                    override suspend fun submitAgentAction(
+                        approvalId: String,
+                        approve: Boolean,
+                    ): AgentActionResult = AgentActionResult(status = "done", text = "Done")
+                }
+
+            openChat("chat_1").send("Plan my week", emptySet())
+            openChat(AGENT_CHAT_ID, streamingWithApproval).send("Create the issue", emptySet())
+            runCurrent()
+            sessions.leave("chat_1")
+            sessions.leave(AGENT_CHAT_ID)
+            runCurrent()
+
+            assertEquals(
+                listOf(AGENT_CHAT_ID to FloatingChatStatus.NeedsYou, "chat_1" to FloatingChatStatus.Working),
+                cards(),
+            )
+
+            gate.complete(Unit)
+            advanceUntilIdle()
+        }
+
+    @Test
+    fun `Stop on a waiting floating card rejects unresolved approvals on the server after ViewModel closes`() =
+        runTest(dispatcher) {
+            val submitted = mutableListOf<Pair<String, Boolean>>()
+            val source =
+                object : ChatDataSource {
+                    override suspend fun sendMessage(
+                        chatId: String,
+                        text: String,
+                        skills: Set<String>,
+                        history: List<SavedMessage>,
+                    ): String = "Jawab"
+
+                    override suspend fun streamMessage(
+                        chatId: String,
+                        text: String,
+                        skills: Set<String>,
+                        history: List<SavedMessage>,
+                        conversationId: String?,
+                        onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                        onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+                        onProgress: (ChatProgressEvent) -> Unit,
+                        onApproval: (PendingAgentApproval) -> Unit,
+                        agentMode: String?,
+                        files: List<ChatFilePayload>,
+                        onSuggestion: (AgentSuggestion) -> Unit,
+                        viaApi: Boolean,
+                        contextActions: List<String>,
+                        onMemoryFact: (String) -> Unit,
+                        onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                        thinkingLevel: String?,
+                        replyLanguage: String?,
+                    ): String {
+                        gate.await()
+                        onChunk(null, null, "Waiting")
+                        onAgentDone(null, null)
+                        onApproval(PendingAgentApproval(id = "a1", tool = "github", title = "Create issue"))
+                        onApproval(PendingAgentApproval(id = "a2", tool = "github", title = "Comment"))
+                        return "Waiting"
+                    }
+
+                    override suspend fun submitAgentAction(
+                        approvalId: String,
+                        approve: Boolean,
+                    ): AgentActionResult {
+                        submitted += approvalId to approve
+                        return AgentActionResult(status = "rejected", text = "Rejected")
+                    }
+                }
+
+            val chat = openChat(AGENT_CHAT_ID, source)
+            chat.send("Create the issue", emptySet())
+            runCurrent()
+            sessions.leave(AGENT_CHAT_ID)
+            gate.complete(Unit)
+            advanceUntilIdle()
+            assertEquals(listOf(AGENT_CHAT_ID to FloatingChatStatus.NeedsYou), cards())
+
+            sessions.stop(AGENT_CHAT_ID)
+            advanceUntilIdle()
+
+            assertEquals(emptyList<Any>(), cards())
+            assertEquals(listOf("a1" to false, "a2" to false), submitted)
+            assertNotSame(chat, openChat(AGENT_CHAT_ID, source))
+        }
 }
