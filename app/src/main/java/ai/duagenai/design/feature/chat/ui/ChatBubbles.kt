@@ -26,10 +26,15 @@ import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
+import ai.duagenai.design.core.ui.FailureCategory
+import ai.duagenai.design.core.ui.FailureCause
 import ai.duagenai.design.core.ui.VerifiedCheck
+import ai.duagenai.design.core.ui.classifyFailureMessage
+import ai.duagenai.design.core.ui.failureGlyph
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.rememberDuaHaptics
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -488,53 +493,152 @@ internal fun AgentApprovalCard(
 }
 
 /**
- * A failed live turn that no message of the owner's can show, or a reply that stopped halfway: one soft line with
- * the reason. A failed send is said on the message itself; Retry is here only when the thread has no such message.
+ * Inline error notice for a failed chat send or an interrupted mid-stream reply: displays what
+ * happened, the categorized failure cause with its shared glyph, and explicit user-initiated
+ * recovery actions (Retry, Edit prompt, or Sign in / Reconnect).
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ChatErrorBubble(
     message: String,
     chatTitle: String,
     onRetry: (() -> Unit)?,
+    cause: FailureCause? = null,
+    isInterruptedReply: Boolean = false,
+    onEditPrompt: (() -> Unit)? = null,
+    reconnectLabel: String? = null,
+    onReconnect: (() -> Unit)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
+    val reduceMotion = rememberReduceMotion()
+    val isOnline = LocalIsOnline.current
+    val resolvedCause =
+        cause ?: classifyFailureMessage(message, retryable = onRetry != null)
+    val effectiveCategory =
+        if (!isOnline &&
+            resolvedCause.category != FailureCategory.Auth &&
+            resolvedCause.category != FailureCategory.SessionLimit
+        ) {
+            FailureCategory.Offline
+        } else {
+            resolvedCause.category
+        }
+    val headline =
+        stringResource(
+            if (isInterruptedReply) {
+                R.string.chat_reply_interrupted_title
+            } else {
+                R.string.chat_send_failed_title
+            },
+        )
+    val causeBody =
+        when {
+            effectiveCategory == FailureCategory.Offline && !isOnline -> {
+                stringResource(R.string.failure_cause_offline)
+            }
+
+            message.isNotBlank() -> {
+                message
+            }
+
+            else -> {
+                stringResource(resolvedCause.messageRes)
+            }
+        }
     val errorCd = stringResource(R.string.chat_bubble_cd, chatTitle)
     Surface(
         shape = TeamilyShapes.lg,
         color = MaterialTheme.colorScheme.errorContainer,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
         modifier =
             Modifier
                 .fillMaxWidth()
+                .animateContentSize(animationSpec = TeamilyMotion.tweenOrSnap(reduceMotion, 200))
                 .testTag("chat_error_banner")
                 .semantics {
                     contentDescription = errorCd
                     liveRegion = LiveRegionMode.Polite
                 },
     ) {
-        Row(
+        Column(
             modifier = Modifier.padding(horizontal = spacing.s14, vertical = spacing.smd),
-            horizontalArrangement = Arrangement.spacedBy(spacing.smd),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(spacing.xs),
         ) {
-            Column {
-                Text(
-                    text = message,
-                    style = DuaGenAITextStyles.snippet,
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = failureGlyph(effectiveCategory),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(18.dp),
                 )
-                if (onRetry != null) {
-                    DuaTextButton(
-                        onClick = onRetry,
-                        modifier =
-                            Modifier
-                                .minTouchTarget()
-                                .heightIn(min = 48.dp),
-                        contentColor = MaterialTheme.colorScheme.error,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.chat_retry),
-                            style = DuaGenAITextStyles.button,
-                        )
+                Text(
+                    text = headline,
+                    style = DuaGenAITextStyles.snippet.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                )
+            }
+            Text(
+                text = causeBody,
+                style = DuaGenAITextStyles.snippet,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+            )
+            val reconnectAction = onReconnect
+            val reconnectText = reconnectLabel?.takeIf { it.isNotBlank() }
+            if (onRetry != null || onEditPrompt != null || (reconnectAction != null && reconnectText != null)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                ) {
+                    if (onRetry != null) {
+                        DuaTextButton(
+                            onClick = onRetry,
+                            modifier =
+                                Modifier
+                                    .minTouchTarget()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("chat_error_retry"),
+                            contentColor = MaterialTheme.colorScheme.error,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.chat_retry),
+                                style = DuaGenAITextStyles.button,
+                            )
+                        }
+                    }
+                    if (onEditPrompt != null) {
+                        DuaTextButton(
+                            onClick = onEditPrompt,
+                            modifier =
+                                Modifier
+                                    .minTouchTarget()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("chat_error_edit_prompt"),
+                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.chat_edit_prompt),
+                                style = DuaGenAITextStyles.button,
+                            )
+                        }
+                    }
+                    if (reconnectAction != null && reconnectText != null) {
+                        DuaTextButton(
+                            onClick = reconnectAction,
+                            modifier =
+                                Modifier
+                                    .minTouchTarget()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("chat_error_reconnect"),
+                            contentColor = MaterialTheme.colorScheme.error,
+                        ) {
+                            Text(
+                                text = reconnectText,
+                                style = DuaGenAITextStyles.button,
+                            )
+                        }
                     }
                 }
             }
@@ -914,6 +1018,7 @@ internal fun UserBubble(
     onMoreClick: (() -> Unit)? = null,
     onRowClick: (() -> Unit)? = null,
     onRetry: (() -> Unit)? = null,
+    failureCategory: FailureCategory? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val optionsLongClickLabel = stringResource(R.string.chat_message_options_long_click_label)
@@ -1069,8 +1174,12 @@ internal fun UserBubble(
                             .semantics { liveRegion = LiveRegionMode.Polite },
                     contentColor = MaterialTheme.colorScheme.error,
                 ) {
+                    val isOnline = LocalIsOnline.current
                     Icon(
-                        imageVector = DuaIcons.AlertCircle,
+                        imageVector =
+                            failureGlyph(
+                                if (!isOnline) FailureCategory.Offline else failureCategory ?: FailureCategory.Unknown,
+                            ),
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
                     )
@@ -1078,7 +1187,7 @@ internal fun UserBubble(
                     Text(
                         text =
                             stringResource(
-                                if (LocalIsOnline.current) {
+                                if (isOnline) {
                                     R.string.chat_not_sent_retry
                                 } else {
                                     R.string.chat_not_sent_offline
@@ -1106,6 +1215,7 @@ internal data class ChatMessageRowState(
     /** Dua wrote it, so its name carries the check. */
     val senderVerified: Boolean = false,
     val showRetry: Boolean,
+    val failureCategory: FailureCategory? = null,
     val feedbackRating: String?,
     val feedbackBusy: Boolean,
     val isPlayingAudio: Boolean,
@@ -1219,6 +1329,7 @@ internal fun ChatMessageRow(
                         null
                     },
                 onRetry = if (state.showRetry) actions.onRetry else null,
+                failureCategory = if (state.showRetry) state.failureCategory else null,
             )
         }
     }

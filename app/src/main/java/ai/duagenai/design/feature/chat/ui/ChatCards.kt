@@ -23,6 +23,7 @@ import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
 import ai.duagenai.design.core.ui.DuaTextField
+import ai.duagenai.design.core.ui.FailureCause
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.pastGutter
 import ai.duagenai.design.core.ui.rememberDuaHaptics
@@ -758,7 +759,6 @@ internal fun LazyListScope.chatTrailingItems(
     uiState: ChatUiState,
     chatTitle: String,
     draftState: TextFieldState,
-    retryOnBubble: Boolean,
     showErrorBanner: Boolean,
     showFollowUps: Boolean,
     onApproveAction: (String) -> Unit,
@@ -770,6 +770,11 @@ internal fun LazyListScope.chatTrailingItems(
     onOpenSpaceSave: ((SpaceSavedEvent) -> Unit)?,
     onQuickReply: (String) -> Unit,
     onRetry: () -> Unit,
+    errorCause: FailureCause? = null,
+    isInterruptedReply: Boolean = false,
+    onEditPrompt: (() -> Unit)? = null,
+    reconnectLabel: String? = null,
+    onReconnect: (() -> Unit)? = null,
 ) {
     items(uiState.pendingApprovals, key = { it.id }) { approval ->
         AgentApprovalCard(
@@ -830,7 +835,12 @@ internal fun LazyListScope.chatTrailingItems(
             ChatErrorBubble(
                 message = uiState.errorMessage.orEmpty(),
                 chatTitle = chatTitle,
-                onRetry = if (!uiState.failedPrompt.isNullOrEmpty() && !retryOnBubble) onRetry else null,
+                onRetry = if (!uiState.failedPrompt.isNullOrEmpty()) onRetry else null,
+                cause = errorCause,
+                isInterruptedReply = isInterruptedReply,
+                onEditPrompt = onEditPrompt,
+                reconnectLabel = reconnectLabel,
+                onReconnect = onReconnect,
             )
         }
     }

@@ -25,6 +25,10 @@ import ai.duagenai.design.core.data.safeChatErrorMessage
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.ui.FailureCategory
+import ai.duagenai.design.core.ui.FailureCause
+import ai.duagenai.design.core.ui.classifyFailure
+import ai.duagenai.design.core.ui.failureCauseFor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -397,33 +401,16 @@ internal class ChatReplyRunner(
                     throw e
                 } catch (e: ChatReplyException) {
                     failedRun = true
-                    // An empty or broken stream is a failed reply, never an empty
-                    // success. Retry only when nothing was shown.
-                    setFailure(
-                        when (e.reason) {
-                            ChatReplyException.Reason.EMPTY_REPLY -> strings.emptyReply
-                            ChatReplyException.Reason.INTERRUPTED -> strings.interrupted
-                        },
-                        text.takeIf { !streamedAny },
-                    )
+                    val failure = resolveChatReplyFailure(e, streamedAny = streamedAny, strings = strings)
+                    setFailure(failure.message, text.takeIf { failure.cause.retryable })
                 } catch (e: ApiError) {
                     failedRun = true
-                    // The server's message even after a partial reply (the partial
-                    // text stays); a trace- or token-like one becomes the generic
-                    // sentence. Retry only when nothing arrived.
-                    setFailure(
-                        if (e.timedOut) {
-                            strings.timeout
-                        } else {
-                            safeChatErrorMessage(e.userMessage) ?: strings.replyFailed
-                        },
-                        text.takeIf { e.retryable && !streamedAny },
-                    )
-                } catch (_: Exception) {
+                    val failure = resolveChatReplyFailure(e, streamedAny = streamedAny, strings = strings)
+                    setFailure(failure.message, text.takeIf { failure.cause.retryable })
+                } catch (e: Exception) {
                     failedRun = true
-                    // A raw exception message can hold a trace or a token, so it is
-                    // never shown; the generic strings.xml sentence is.
-                    if (!streamedAny) setFailure(strings.replyFailed, text)
+                    val failure = resolveChatReplyFailure(e, streamedAny = streamedAny, strings = strings)
+                    setFailure(failure.message, text.takeIf { failure.cause.retryable })
                 } finally {
                     if (serverRun === stoppable) serverRun = null
                     val wasCleared = streamingDraft.wasClearedDuringTurn()
@@ -504,3 +491,78 @@ internal class ChatReplyRunner(
         replyJob = null
     }
 }
+
+/** Classified chat reply failure paired with a safe user-facing message from [ChatStrings] or [ApiError]. */
+internal data class ChatReplyFailure(
+    val message: String,
+    val cause: FailureCause,
+)
+
+/**
+ * Maps a chat reply exception using the shared [classifyFailure] mapper without leaking raw
+ * exception messages or tokens. Mid-stream failures ([streamedAny] == true) are always surfaced
+ * so partial streamed replies show an inline interrupted-reply notice with explicit recovery actions.
+ */
+internal fun resolveChatReplyFailure(
+    error: Throwable,
+    streamedAny: Boolean,
+    strings: ChatStrings,
+): ChatReplyFailure =
+    when (error) {
+        is ChatReplyException -> {
+            when (error.reason) {
+                ChatReplyException.Reason.EMPTY_REPLY -> {
+                    ChatReplyFailure(
+                        message = strings.emptyReply,
+                        cause = failureCauseFor(FailureCategory.Server, retryable = true),
+                    )
+                }
+
+                ChatReplyException.Reason.INTERRUPTED -> {
+                    ChatReplyFailure(
+                        message = strings.interrupted,
+                        cause = failureCauseFor(FailureCategory.Offline, retryable = true),
+                    )
+                }
+            }
+        }
+
+        is ApiError -> {
+            val classified = classifyFailure(error)
+            val effectiveRetryable = error.retryable && classified.retryable
+            val message =
+                when {
+                    error.timedOut || classified.category == FailureCategory.Timeout -> {
+                        strings.timeout
+                    }
+
+                    classified.category == FailureCategory.Auth -> {
+                        safeChatErrorMessage(error.userMessage)
+                            ?: strings.signInRequired.ifEmpty { strings.replyFailed }
+                    }
+
+                    else -> {
+                        safeChatErrorMessage(error.userMessage)
+                            ?: if (streamedAny) strings.interrupted else strings.replyFailed
+                    }
+                }
+            ChatReplyFailure(
+                message = message,
+                cause = classified.copy(retryable = effectiveRetryable),
+            )
+        }
+
+        else -> {
+            val classified = classifyFailure(error)
+            val message =
+                when (classified.category) {
+                    FailureCategory.Timeout -> strings.timeout
+                    FailureCategory.Auth -> strings.signInRequired.ifEmpty { strings.replyFailed }
+                    else -> if (streamedAny) strings.interrupted else strings.replyFailed
+                }
+            ChatReplyFailure(
+                message = message,
+                cause = classified,
+            )
+        }
+    }
