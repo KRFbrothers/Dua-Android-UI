@@ -29,6 +29,8 @@ data class DuaTask(
     val startedAtMs: Long = 0L,
     /** When the task completed, failed or was stopped, or 0 while it is open. */
     val endedAtMs: Long = 0L,
+    /** The chat (channel) the task was made in, or null: made outside one, or saved before the server kept it. */
+    val conversationId: String? = null,
 )
 
 private val CheckerVerdict = Regex("^\\s*verdict:\\s*fail\\b[.:]?", RegexOption.IGNORE_CASE)

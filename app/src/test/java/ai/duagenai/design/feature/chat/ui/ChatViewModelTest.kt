@@ -195,6 +195,7 @@ class ChatViewModelTest {
     ) : DuaTasksClient {
         val calls = mutableListOf<String>()
         var saved: DuaTask? = null
+        var madeIn: String? = null
 
         override suspend fun fetchAll(): List<DuaTask> = listOfNotNull(saved)
 
@@ -206,8 +207,10 @@ class ChatViewModelTest {
         override suspend fun create(
             prompt: String,
             requestId: String,
+            conversationId: String?,
         ): DuaTask {
             calls += "create"
+            madeIn = conversationId
             return DuaTask(
                 id = "task-1",
                 title = "Trip plan",
@@ -2478,6 +2481,22 @@ class ChatViewModelTest {
             assertEquals("pack for the trip", tasks.saved?.prompt)
         }
 
+    /** The server answers 404 for a chat it does not have, so only a channel's id goes with the task. */
+    @Test
+    fun `a plan is tied to its channel and to no chat outside one`() =
+        runTest(dispatcher) {
+            val inChannel = FakeTasks()
+            planViewModel(inChannel).createTaskPlan("pack", channelId = "c1")
+            val outside = FakeTasks()
+            planViewModel(outside).createTaskPlan("pack")
+            advanceUntilIdle()
+
+            assertEquals(listOf("create"), inChannel.calls)
+            assertEquals("c1", inChannel.madeIn)
+            assertEquals(listOf("create"), outside.calls)
+            assertEquals(null, outside.madeIn)
+        }
+
     @Test
     fun `a task that cannot be planned says why and sends nothing`() =
         runTest(dispatcher) {
@@ -3024,6 +3043,7 @@ class ChatViewModelTest {
                     override suspend fun create(
                         prompt: String,
                         requestId: String,
+                        conversationId: String?,
                     ): DuaTask = error("unused")
 
                     override suspend fun start(taskId: String): DuaTask = error("unused")
@@ -3079,6 +3099,7 @@ class ChatViewModelTest {
                     override suspend fun create(
                         prompt: String,
                         requestId: String,
+                        conversationId: String?,
                     ): DuaTask = error("unused")
 
                     override suspend fun start(taskId: String): DuaTask = error("unused")

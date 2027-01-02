@@ -1,11 +1,14 @@
 package ai.duagenai.design.feature.tasks.navigation
 
 import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.core.data.ChatChannel
 import ai.duagenai.design.core.data.DuaTaskRunner
 import ai.duagenai.design.core.data.RemoteTasksDataSource
 import ai.duagenai.design.core.data.TaskOpenRequest
 import ai.duagenai.design.core.data.createTaskWithoutStarting
+import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.ui.rememberUrlOpener
+import ai.duagenai.design.feature.tasks.ui.ChannelTasksRoute
 import ai.duagenai.design.feature.tasks.ui.DuaTaskAction
 import ai.duagenai.design.feature.tasks.ui.TasksRoute
 import ai.duagenai.design.feature.tasks.ui.TasksViewModel
@@ -61,13 +64,7 @@ internal fun EntryProviderScope<NavKey>.tasksEntries(
                 },
             onAction =
                 if (sessionToken != null) {
-                    { task, action ->
-                        when (action) {
-                            DuaTaskAction.Start -> taskRunner.start(task.id)
-                            DuaTaskAction.Cancel -> taskRunner.cancel(task.id)
-                            DuaTaskAction.Retry -> taskRunner.retry(task.id)
-                        }
-                    }
+                    { task, action -> taskRunner.act(task, action) }
                 } else {
                     null
                 },
@@ -81,4 +78,33 @@ internal fun EntryProviderScope<NavKey>.tasksEntries(
             onOpenTaskRequestHandled = TaskOpenRequest::consume,
         )
     }
+}
+
+private suspend fun DuaTaskRunner.act(
+    task: DuaTask,
+    action: DuaTaskAction,
+): DuaTask =
+    when (action) {
+        DuaTaskAction.Start -> start(task.id)
+        DuaTaskAction.Cancel -> cancel(task.id)
+        DuaTaskAction.Retry -> retry(task.id)
+    }
+
+/** The tasks of [channel] on its Channel info, for a signed-in owner. It makes the same calls as All tasks. */
+@Composable
+internal fun ChannelTasks(
+    channel: ChatChannel,
+    onOpenTask: (DuaTask) -> Unit,
+) {
+    val tasksSource = remember { RemoteTasksDataSource() }
+    val taskRunner = DuaTaskRunner.shared
+    ChannelTasksRoute(
+        viewModel = viewModel(key = "channel_tasks_${channel.id}", factory = TasksViewModel.factory()),
+        channel = channel,
+        load = { tasksSource.fetchAll().onEach(taskRunner::run) },
+        onCreateTask = { prompt -> createTaskWithoutStarting(tasksSource, prompt, channel.id) },
+        onAction = { task, action -> taskRunner.act(task, action) },
+        taskUpdates = taskRunner.updates,
+        onOpenTask = onOpenTask,
+    )
 }

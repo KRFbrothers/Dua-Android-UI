@@ -26,6 +26,7 @@ class TasksScreenTest {
                     override suspend fun create(
                         prompt: String,
                         requestId: String,
+                        conversationId: String?,
                     ): DuaTask = DuaTask(id = "new", title = prompt, state = DuaTaskState.Queued, createdAtMs = 1L)
 
                     override suspend fun start(taskId: String): DuaTask {

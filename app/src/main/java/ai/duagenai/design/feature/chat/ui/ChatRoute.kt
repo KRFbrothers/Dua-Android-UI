@@ -373,7 +373,7 @@ fun ChatRoute(
         readingMode = readingMode,
         onSelectReadingMode = onSelectReadingMode,
         onLoadTaskHistory = viewModel::loadTaskHistory,
-        onStartNewTask = viewModel::createTaskPlan,
+        onStartNewTask = { prompt -> viewModel.createTaskPlan(prompt, channelId = welcomeChannel?.id) },
         onStartPlan = viewModel::startTask,
         onCancelPlan = viewModel::cancelPlan,
         onOpenTasks = onOpenTasks,

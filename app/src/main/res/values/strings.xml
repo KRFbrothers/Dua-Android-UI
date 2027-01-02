@@ -790,6 +790,12 @@
     <string name="channel_hub_important">Important</string>
     <string name="channel_hub_important_empty">All caught up. Open tasks that need attention will appear here.</string>
     <string name="channel_hub_all_tasks">All tasks</string>
+    <string name="channel_tasks_empty">No tasks in this channel yet.</string>
+    <string name="channel_tasks_add">Add a task</string>
+    <string name="channel_tasks_new_title">New task in %1$s</string>
+    <string name="channel_tasks_done_show_cd">Show finished tasks</string>
+    <string name="channel_tasks_done_hide_cd">Hide finished tasks</string>
+    <string name="channel_tasks_loading_cd">Loading this channel\u2019s tasks</string>
     <string name="channel_hub_artifacts">Canvases</string>
     <string name="channel_hub_see_all">See all %1$d</string>
     <string name="channel_hub_artifacts_empty">No canvases saved yet.</string>

@@ -84,6 +84,7 @@ import ai.duagenai.design.feature.settings.navigation.settingsSectionsEntries
 import ai.duagenai.design.feature.settings.ui.SettingsUiEvent
 import ai.duagenai.design.feature.settings.ui.SettingsViewModel
 import ai.duagenai.design.feature.skills.navigation.skillsEntries
+import ai.duagenai.design.feature.tasks.navigation.ChannelTasks
 import ai.duagenai.design.feature.tasks.navigation.tasksEntries
 import ai.duagenai.design.feature.voice.navigation.voiceEntries
 import android.widget.Toast
@@ -483,6 +484,7 @@ fun DuaGenAINavHost(
             openSignIn = openSignIn,
             retainWhenIdle = retainWhenIdle,
             signedInOverride = chatSignedInOverride,
+            channelTasks = { channel, onOpenTask -> ChannelTasks(channel = channel, onOpenTask = onOpenTask) },
         )
     }
     val mainChat: (@Composable () -> Unit)? =

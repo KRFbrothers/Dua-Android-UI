@@ -73,9 +73,12 @@ internal class ChatTaskPlans(
 
     /**
      * Plans a Dua AI task (`POST /api/tasks`) and shows a plan card. Does not start it.
-     * The owner starts it with [startTask] or leaves it with [cancelPlan].
+     * The owner starts it with [startTask] or leaves it with [cancelPlan]. [channelId] ties it to the channel.
      */
-    fun createTaskPlan(prompt: String) {
+    fun createTaskPlan(
+        prompt: String,
+        channelId: String? = null,
+    ) {
         val trimmed = prompt.trim()
         if (trimmed.isEmpty() || !isOfficialAgent) return
         val refused =
@@ -108,7 +111,8 @@ internal class ChatTaskPlans(
         }
         scope.launch {
             try {
-                val created = withContext(ioDispatcher) { createTaskWithoutStarting(tasksDataSource, trimmed) }
+                val created =
+                    withContext(ioDispatcher) { createTaskWithoutStarting(tasksDataSource, trimmed, channelId) }
                 rememberPlanId(created.id)
                 updateState { state ->
                     state.copy(

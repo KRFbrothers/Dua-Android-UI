@@ -2380,6 +2380,20 @@ claim("1", "Channel info takes the Duet ChannelHub hero and cards", () => {
   };
 });
 
+claim("1", "a channel's Channel info lists its own tasks", () => {
+  const base = "app/src/main/java/ai/duagenai/design/";
+  const section = read(base + "feature/tasks/ui/ChannelTasks.kt");
+  const ok = section.includes("internal fun ChannelTasksSection(") && section.includes("it.conversationId.equals(channelId")
+    && read(base + "nav/DuaGenAINavHost.kt").includes("channelTasks = { channel, onOpenTask -> ChannelTasks(")
+    && read(base + "feature/chat/ui/ChatRoute.kt").includes("channelId = welcomeChannel?.id")
+    && readRules().includes("Above them a channel lists its own tasks (`ChannelTasksSection`");
+  return {
+    ok,
+    expected: "ChannelTasksSection keeps the channel's tasks, the nav host passes it, and a chat plan carries the channel's id",
+    actual: ok ? "holds" : "a channel's own tasks drifted from docs/SCREENS.md",
+  };
+});
+
 claim("1", "Tasks quick-add opens the New task sheet", () => {
   const tasks = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/DuaTasksScreen.kt");
   const agents = readRules();
