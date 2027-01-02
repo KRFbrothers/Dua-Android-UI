@@ -414,9 +414,9 @@ private fun MemoryPageEditor(
                 .testTag("memory_page_title")
                 .semantics { heading() },
     )
-    if (memory.summary.isNotBlank() && memory.summary != memory.displayTitle) {
+    memory.summaryUnderName?.let { summary ->
         Text(
-            text = memory.summary,
+            text = summary,
             style = DuaGenAITextStyles.chatRowTitle,
             color = scheme.onSurfaceVariant,
             modifier = Modifier.padding(top = spacing.sm).testTag("memory_page_summary"),

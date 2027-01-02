@@ -27,6 +27,7 @@ import ai.duagenai.design.core.ui.hubResolvedTasks
 import ai.duagenai.design.core.ui.hubTaskStatus
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.rememberEverythingHubHeaderSpec
+import ai.duagenai.design.core.ui.taskErrorText
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -636,7 +637,7 @@ private fun EverythingHubTaskRow(
                 }
             }
             // Mini doc preview card (.mini-doc-preview)
-            val detail = task.error ?: task.thoughtsSummary.takeIf { it.isNotBlank() }
+            val detail = task.error?.let { taskErrorText(it) } ?: task.thoughtsSummary.takeIf { it.isNotBlank() }
             if (!detail.isNullOrBlank()) {
                 Surface(
                     shape = TeamilyShapes.md,

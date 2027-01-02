@@ -15,6 +15,8 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.EngineRuntime
+import ai.duagenai.design.core.model.isCheckerFailure
+import ai.duagenai.design.core.model.withoutCheckerVerdict
 import ai.duagenai.design.core.network.LocalIsOnline
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -518,3 +520,10 @@ internal fun chatRowSubtitle(
     } else {
         chatPreviewText(item.lastMessagePreview).ifBlank { emptyText }
     }
+
+/** Why a task stopped, in words for the owner: the Checker's "VERDICT: fail" line is for the engine only. */
+@Composable
+internal fun taskErrorText(error: String): String {
+    val reason = withoutCheckerVerdict(error)
+    return if (reason.isEmpty() && isCheckerFailure(error)) stringResource(R.string.tasks_checker_failed) else reason
+}

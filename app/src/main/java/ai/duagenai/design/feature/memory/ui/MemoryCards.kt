@@ -60,6 +60,19 @@ import java.util.TimeZone
 internal val MemoryItem.displayTitle: String
     get() = text.ifBlank { title }
 
+/** More equal opening letters than a row shows: two lines that share this many look like the same line twice. */
+private const val SAME_OPENING_CHARS = 60
+
+/** The line under the name, or null when it only says the start of the name again. */
+internal val MemoryItem.summaryUnderName: String?
+    get() {
+        val spaces = Regex("\\s+")
+        val name = displayTitle.trim().replace(spaces, " ")
+        val line = summary.trim().trimEnd('.', '\u2026').replace(spaces, " ")
+        val repeats = name.commonPrefixWith(line).length >= minOf(line.length, SAME_OPENING_CHARS)
+        return summary.takeUnless { line.isEmpty() || repeats }
+    }
+
 /**
  * One memory as a row: a page icon, the name with "New" at the right, one line of summary, then the
  * date and up to two tags. A tap opens its page, press and hold opens its actions
@@ -161,9 +174,9 @@ internal fun MemoryRow(
                         )
                     }
                 }
-                if (memory.summary.isNotBlank() && memory.summary != memory.displayTitle) {
+                memory.summaryUnderName?.let { summary ->
                     Text(
-                        text = memory.summary,
+                        text = summary,
                         style = DuaGenAITextStyles.supportingText,
                         color = scheme.onSurfaceVariant,
                         maxLines = lines,

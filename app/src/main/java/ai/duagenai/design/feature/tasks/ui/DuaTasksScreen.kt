@@ -27,6 +27,7 @@ import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.core.ui.ListErrorState
 import ai.duagenai.design.core.ui.fadeUnderTopRow
 import ai.duagenai.design.core.ui.minTouchTarget
+import ai.duagenai.design.core.ui.taskErrorText
 import ai.duagenai.design.core.ui.taskStateIcon
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
@@ -876,7 +877,7 @@ private fun TaskRow(
             )
             if (failed && !task.error.isNullOrBlank()) {
                 Text(
-                    task.error,
+                    taskErrorText(task.error),
                     style = DuaGenAITextStyles.supportingText,
                     color = scheme.onSurfaceVariant,
                     maxLines = 2,

@@ -135,7 +135,7 @@ internal fun SpaceShell(
             }
             Text(
                 text = stringResource(R.string.space_screen_title),
-                style = DuaGenAITextStyles.screenTitle,
+                style = DuaGenAITextStyles.innerTitle,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

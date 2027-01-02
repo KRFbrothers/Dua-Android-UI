@@ -23,6 +23,7 @@ import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.core.ui.minTouchTarget
+import ai.duagenai.design.core.ui.pastGutter
 import ai.duagenai.design.core.ui.replyAsPlainText
 import android.content.Intent
 import androidx.compose.foundation.BorderStroke
@@ -510,13 +511,15 @@ internal fun FollowUpChips(
             R.string.chat_follow_example to R.string.chat_follow_example_prompt,
             R.string.chat_follow_next to R.string.chat_follow_next_prompt,
         )
+    val spacing = LocalDuaGenAISpacing.current
     Row(
         modifier =
             modifier
-                .fillMaxWidth()
+                .pastGutter(spacing.gutter)
                 .horizontalScroll(rememberScrollState())
+                .padding(horizontal = spacing.gutter)
                 .testTag("chat_follow_ups"),
-        horizontalArrangement = Arrangement.spacedBy(LocalDuaGenAISpacing.current.smd),
+        horizontalArrangement = Arrangement.spacedBy(spacing.smd),
     ) {
         followUps.forEach { (label, prompt) ->
             val text = stringResource(prompt)
