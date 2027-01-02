@@ -428,7 +428,7 @@ fun ChannelInfoContent(
                     // "All tasks >" compact navigation row
                     Surface(
                         shape = TeamilyShapes.md,
-                        color = palette.bgSurface,
+                        color = palette.cardFill,
                         border = BorderStroke(1.dp, palette.border),
                         modifier =
                             Modifier
@@ -495,7 +495,7 @@ fun ChannelInfoContent(
                 if (artifacts.isEmpty()) {
                     Surface(
                         shape = TeamilyShapes.md,
-                        color = palette.bgSurface,
+                        color = palette.cardFill,
                         border = BorderStroke(1.dp, palette.border),
                         modifier = Modifier.fillMaxWidth().testTag("channel_hub_artifacts_empty"),
                     ) {
