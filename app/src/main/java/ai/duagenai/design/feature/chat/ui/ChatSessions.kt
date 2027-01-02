@@ -140,8 +140,8 @@ class ChatSessions :
     ): FloatingChat? {
         val status =
             when {
-                state.isStreaming || state.voiceNoteUploading -> FloatingChatStatus.Working
                 state.pendingApprovals.any { it.resolutionStatus == null } -> FloatingChatStatus.NeedsYou
+                state.isStreaming || state.voiceNoteUploading -> FloatingChatStatus.Working
                 !left.awaitsAnswer -> return null
                 state.showError -> FloatingChatStatus.Failed
                 else -> FloatingChatStatus.Ready

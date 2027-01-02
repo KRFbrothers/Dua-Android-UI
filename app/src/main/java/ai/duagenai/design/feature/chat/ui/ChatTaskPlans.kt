@@ -143,9 +143,10 @@ internal class ChatTaskPlans(
     fun startTask(taskId: String) {
         if (taskId.isBlank() || sessionToken() == null || !isOfficialAgent) return
         val card = currentPlanCards().firstOrNull { it.taskId == taskId } ?: return
-        if (card.phase != PlanCardPhase.Ready) return
+        if (card.phase != PlanCardPhase.Ready || card.busy) return
         if (taskId in cancellingTaskIds) return
         if (!startingTaskIds.add(taskId)) return
+        setCardBusy(taskId, busy = true)
         scope.launch {
             try {
                 val started =
@@ -160,23 +161,26 @@ internal class ChatTaskPlans(
                 showSnackbar(msg)
             } finally {
                 startingTaskIds.remove(taskId)
+                setCardBusy(taskId, busy = false)
             }
         }
     }
 
     /**
-     * Cancels a waiting plan (`POST /api/tasks/:id/cancel`). The task stays unstarted.
-     * Does not call start.
+     * Cancels a waiting or running plan (`POST /api/tasks/:id/cancel`). Routes through [taskRunner] when available so
+     * any active background step loop halts immediately.
      */
     fun cancelPlan(taskId: String) {
         if (taskId.isBlank() || sessionToken() == null || !isOfficialAgent) return
         val card = currentPlanCards().firstOrNull { it.taskId == taskId } ?: return
-        if (card.phase != PlanCardPhase.Ready) return
+        if ((card.phase != PlanCardPhase.Ready && card.phase != PlanCardPhase.Running) || card.busy) return
         if (taskId in startingTaskIds) return
         if (!cancellingTaskIds.add(taskId)) return
+        setCardBusy(taskId, busy = true)
         scope.launch {
             try {
-                val cancelled = withContext(ioDispatcher) { tasksDataSource.cancel(taskId) }
+                val cancelled =
+                    withContext(ioDispatcher) { taskRunner?.cancel(taskId) ?: tasksDataSource.cancel(taskId) }
                 applyTaskToCards(cancelled)
             } catch (e: CancellationException) {
                 throw e
@@ -187,6 +191,7 @@ internal class ChatTaskPlans(
                 showSnackbar(msg)
             } finally {
                 cancellingTaskIds.remove(taskId)
+                setCardBusy(taskId, busy = false)
             }
         }
     }
@@ -234,12 +239,31 @@ internal class ChatTaskPlans(
         return (transcriptStore.planTaskIds(chatId) + stored).distinct()
     }
 
-    private fun applyTaskToCards(task: DuaTask) {
+    private fun setCardBusy(
+        taskId: String,
+        busy: Boolean,
+    ) {
         updateState { state ->
             state.copy(
                 planCards =
                     state.planCards.map { card ->
-                        if (card.taskId == task.id) planCardFromTask(task, key = card.key) else card
+                        if (card.taskId == taskId) card.copy(busy = busy) else card
+                    },
+            )
+        }
+    }
+
+    private fun applyTaskToCards(task: DuaTask) {
+        val isBusy = task.id in startingTaskIds || task.id in cancellingTaskIds
+        updateState { state ->
+            state.copy(
+                planCards =
+                    state.planCards.map { card ->
+                        if (card.taskId == task.id) {
+                            planCardFromTask(task, key = card.key).copy(busy = isBusy)
+                        } else {
+                            card
+                        }
                     },
                 taskHistory = state.taskHistory.map { if (it.id == task.id) task else it },
             )

@@ -160,6 +160,7 @@ data class PlanCardUi(
     val title: String,
     val steps: List<String>,
     val phase: PlanCardPhase,
+    val busy: Boolean = false,
 )
 
 /** What the chat is doing, for the context header: answering, waiting for the owner, or done. */

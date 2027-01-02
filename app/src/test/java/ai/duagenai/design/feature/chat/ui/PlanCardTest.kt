@@ -8,14 +8,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -125,6 +128,75 @@ class PlanCardTest {
         compose.onNodeWithText("Running").assertIsDisplayed()
         compose.onNodeWithText("Cancelled").assertIsDisplayed()
         compose.onNodeWithTag("plan_card_start").assertDoesNotExist()
+    }
+
+    @Test
+    fun runningPlanCardShowsStopButtonWithTouchTargetAndInvokesOnCancel() {
+        var cancels = 0
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                PlanCard(
+                    card = PlanCardUi("a", "t1", "Trip", listOf("One"), PlanCardPhase.Running),
+                    onStart = {},
+                    onCancel = { cancels += 1 },
+                )
+            }
+        }
+        compose
+            .onNodeWithTag("plan_card_stop")
+            .assertIsDisplayed()
+            .assertIsEnabled()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        compose.onNodeWithText("Stop").assertIsDisplayed()
+        assertEquals(1, cancels)
+    }
+
+    @Test
+    fun busyReadyPlanCardDisablesActionsAndShowsLoadingIndicator() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                PlanCard(
+                    card =
+                        PlanCardUi(
+                            key = "k",
+                            taskId = "t1",
+                            title = "Trip",
+                            steps = listOf("One"),
+                            phase = PlanCardPhase.Ready,
+                            busy = true,
+                        ),
+                    onStart = {},
+                    onCancel = {},
+                )
+            }
+        }
+        compose.onNodeWithTag("plan_card_start").assertIsNotEnabled()
+        compose.onNodeWithTag("plan_card_cancel").assertIsNotEnabled()
+        compose.onNodeWithTag("plan_card_busy").assertExists()
+    }
+
+    @Test
+    fun busyRunningPlanCardDisablesStopAndShowsLoadingIndicator() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                PlanCard(
+                    card =
+                        PlanCardUi(
+                            key = "k",
+                            taskId = "t1",
+                            title = "Trip",
+                            steps = listOf("One"),
+                            phase = PlanCardPhase.Running,
+                            busy = true,
+                        ),
+                    onStart = {},
+                    onCancel = {},
+                )
+            }
+        }
+        compose.onNodeWithTag("plan_card_stop").assertIsNotEnabled()
+        compose.onNodeWithTag("plan_card_busy").assertExists()
     }
 
     @Test

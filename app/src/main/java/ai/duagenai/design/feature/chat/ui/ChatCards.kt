@@ -7,6 +7,7 @@ import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
@@ -541,6 +542,7 @@ internal fun PlanCard(
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val scheme = MaterialTheme.colorScheme
+    val reduceMotion = rememberReduceMotion()
     val planCd = stringResource(R.string.plan_card_cd)
     val steps = visiblePlanSteps(card.steps)
     val statusRes =
@@ -606,6 +608,7 @@ internal fun PlanCard(
                     DuaButton(
                         variant = DuaButtonVariant.Outline,
                         onClick = onCancel,
+                        enabled = !card.busy,
                         modifier =
                             Modifier
                                 .minTouchTarget()
@@ -616,6 +619,7 @@ internal fun PlanCard(
                     }
                     DuaButton(
                         onClick = onStart,
+                        enabled = !card.busy,
                         modifier =
                             Modifier
                                 .minTouchTarget()
@@ -623,6 +627,42 @@ internal fun PlanCard(
                                 .testTag("plan_card_start"),
                     ) {
                         Text(text = stringResource(R.string.tasks_action_start), style = DuaGenAITextStyles.button)
+                    }
+                    if (card.busy && !reduceMotion) {
+                        DuaLoadingIndicator(
+                            contentDescription = stringResource(R.string.chat_tasks_loading_cd),
+                            modifier = Modifier.size(20.dp).testTag("plan_card_busy"),
+                            color = scheme.primary,
+                            strokeWidth = 2.dp,
+                        )
+                    }
+                }
+            } else if (card.phase == PlanCardPhase.Running && card.taskId != null) {
+                val stopLabel = stringResource(R.string.tasks_action_stop)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    DuaButton(
+                        variant = DuaButtonVariant.Outline,
+                        onClick = onCancel,
+                        enabled = !card.busy,
+                        modifier =
+                            Modifier
+                                .minTouchTarget()
+                                .heightIn(min = 48.dp)
+                                .testTag("plan_card_stop")
+                                .semantics { contentDescription = stopLabel },
+                    ) {
+                        Text(text = stopLabel, style = DuaGenAITextStyles.button)
+                    }
+                    if (card.busy && !reduceMotion) {
+                        DuaLoadingIndicator(
+                            contentDescription = stringResource(R.string.chat_tasks_loading_cd),
+                            modifier = Modifier.size(20.dp).testTag("plan_card_busy"),
+                            color = scheme.primary,
+                            strokeWidth = 2.dp,
+                        )
                     }
                 }
             }
