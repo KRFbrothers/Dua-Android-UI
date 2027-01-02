@@ -87,7 +87,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -163,17 +162,19 @@ private fun ThoughtCard(
     isThinkingActive: Boolean,
 ) {
     if (thought.isBlank()) return
+    LocalThoughtCardCompositionObserver.current?.invoke()
     val reduceMotion = rememberReduceMotion()
     var expanded by rememberSaveable { mutableStateOf(isThinkingActive) }
     var userToggled by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(isThinkingActive) {
         if (!userToggled) expanded = isThinkingActive
     }
-    val chevronRotation by animateFloatAsState(
-        targetValue = if (expanded) 180f else 0f,
-        animationSpec = TeamilyMotion.tweenOrSnap(reduceMotion, 220),
-        label = "thoughtChevron",
-    )
+    val chevronRotationState =
+        animateFloatAsState(
+            targetValue = if (expanded) 180f else 0f,
+            animationSpec = TeamilyMotion.tweenOrSnap(reduceMotion, 220),
+            label = "thoughtChevron",
+        )
     Surface(
         modifier =
             Modifier
@@ -211,7 +212,7 @@ private fun ThoughtCard(
                     modifier =
                         Modifier
                             .size(20.dp)
-                            .rotate(chevronRotation),
+                            .graphicsLayer { rotationZ = chevronRotationState.value },
                 )
             }
             AnimatedVisibility(
@@ -1235,8 +1236,16 @@ internal class ChatMessageRowActions(
     val onRetry: () -> Unit,
 )
 
+/** Optional test-only observer invoked whenever [ThoughtCard] composes or recomposes. */
+internal val LocalThoughtCardCompositionObserver =
+    androidx.compose.runtime.staticCompositionLocalOf<(() -> Unit)?> { null }
+
 /** Optional test-only observer invoked whenever [ThoughtCard]'s markdown body composes or recomposes. */
 internal val LocalThoughtBodyCompositionObserver =
+    androidx.compose.runtime.staticCompositionLocalOf<(() -> Unit)?> { null }
+
+/** Optional test-only observer invoked whenever [SkillProgressChip] composes or recomposes. */
+internal val LocalSkillProgressChipCompositionObserver =
     androidx.compose.runtime.staticCompositionLocalOf<(() -> Unit)?> { null }
 
 /** Optional test-only observer invoked whenever [ChatMessageRow] composes or recomposes for a message `localId`. */
@@ -1344,24 +1353,24 @@ internal fun SkillProgressChip(
     state: SkillProgressState,
     modifier: Modifier = Modifier,
 ) {
+    LocalSkillProgressChipCompositionObserver.current?.invoke()
     val spacing = LocalDuaGenAISpacing.current
     val reduceMotion = rememberReduceMotion()
-    val pulseAlpha =
+    val pulseAlphaState =
         if (reduceMotion) {
-            1f
+            null
         } else {
             val transition = rememberInfiniteTransition(label = "skillProgressPulse")
-            transition
-                .animateFloat(
-                    initialValue = 0.72f,
-                    targetValue = 1f,
-                    animationSpec =
-                        infiniteRepeatable(
-                            animation = tween(durationMillis = 900),
-                            repeatMode = RepeatMode.Reverse,
-                        ),
-                    label = "skillProgressAlpha",
-                ).value
+            transition.animateFloat(
+                initialValue = 0.72f,
+                targetValue = 1f,
+                animationSpec =
+                    infiniteRepeatable(
+                        animation = tween(durationMillis = 900),
+                        repeatMode = RepeatMode.Reverse,
+                    ),
+                label = "skillProgressAlpha",
+            )
         }
     val icon =
         when (state) {
@@ -1397,7 +1406,9 @@ internal fun SkillProgressChip(
                 modifier =
                     Modifier
                         .size(16.dp)
-                        .let { m -> if (pulseAlpha < 1f) m.graphicsLayer(alpha = pulseAlpha) else m },
+                        .graphicsLayer {
+                            alpha = pulseAlphaState?.value ?: 1f
+                        },
             )
             Text(
                 text = label,
