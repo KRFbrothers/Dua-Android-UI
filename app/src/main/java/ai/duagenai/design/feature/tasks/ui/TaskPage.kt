@@ -16,6 +16,7 @@ import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.DuaLoadingIndicator
 import ai.duagenai.design.core.ui.DuaStatusMessage
+import ai.duagenai.design.core.ui.rememberDuaHaptics
 import ai.duagenai.design.core.ui.replyAsPlainText
 import ai.duagenai.design.core.ui.taskErrorText
 import android.content.ClipData
@@ -214,10 +215,12 @@ private fun TaskPageActions(
     onAction: (DuaTaskAction) -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
+    val haptics = rememberDuaHaptics()
     when (task.state) {
         DuaTaskState.Queued -> {
             Row(horizontalArrangement = Arrangement.spacedBy(spacing.smd)) {
                 TaskPageButton(R.string.tasks_action_start, "task_view_start_button", busy, Modifier.weight(1f)) {
+                    haptics.confirm()
                     onAction(DuaTaskAction.Start)
                 }
                 TaskPageButton(
@@ -227,6 +230,7 @@ private fun TaskPageActions(
                     Modifier.weight(1f),
                     DuaButtonVariant.Outline,
                 ) {
+                    haptics.reject()
                     onAction(DuaTaskAction.Cancel)
                 }
             }
@@ -239,12 +243,14 @@ private fun TaskPageActions(
                 busy,
                 variant = DuaButtonVariant.Outline,
             ) {
+                haptics.reject()
                 onAction(DuaTaskAction.Cancel)
             }
         }
 
         DuaTaskState.Failed, DuaTaskState.TimedOut -> {
             TaskPageButton(R.string.tasks_detail_retry, "task_view_retry_button", busy, icon = DuaIcons.RefreshCw) {
+                haptics.confirm()
                 onAction(DuaTaskAction.Retry)
             }
         }
