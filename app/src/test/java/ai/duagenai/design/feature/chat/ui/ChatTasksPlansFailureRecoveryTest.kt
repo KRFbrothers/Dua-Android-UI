@@ -74,8 +74,8 @@ class ChatTasksPlansFailureRecoveryTest {
         )
 
     private class FakeTasksClient(
-        var fetchAllHandler: suspend () -> List<DuaTask> = { emptyList() },
-        var createHandler: suspend (String) -> DuaTask = { prompt ->
+        var fetchAllHandler: suspend FakeTasksClient.() -> List<DuaTask> = { emptyList() },
+        var createHandler: suspend FakeTasksClient.(String) -> DuaTask = { prompt ->
             DuaTask(id = "task-1", title = prompt, state = DuaTaskState.Queued, createdAtMs = 1L)
         },
         var startHandler: suspend (String) -> DuaTask = { id ->
@@ -148,7 +148,7 @@ class ChatTasksPlansFailureRecoveryTest {
                 )
             val plans =
                 ChatTaskPlans(
-                    scope = backgroundScope,
+                    scope = this,
                     ioDispatcher = dispatcher,
                     chatId = "dua-ai",
                     isOfficialAgent = true,
@@ -212,7 +212,7 @@ class ChatTasksPlansFailureRecoveryTest {
                 )
             val plans =
                 ChatTaskPlans(
-                    scope = backgroundScope,
+                    scope = this,
                     ioDispatcher = dispatcher,
                     chatId = "dua-ai",
                     isOfficialAgent = true,
@@ -345,7 +345,7 @@ class ChatTasksPlansFailureRecoveryTest {
             val source = FakeApprovalSource { _, _ -> throw approvalError }
             val tools =
                 ChatPromptTools(
-                    scope = backgroundScope,
+                    scope = this,
                     ioDispatcher = dispatcher,
                     strings = testStrings,
                     chatDataSource = source,
